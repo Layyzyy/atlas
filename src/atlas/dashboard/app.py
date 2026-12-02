@@ -43,12 +43,7 @@ def main() -> None:
     st.sidebar.code(report.run_id)
     st.sidebar.write(f"State: {report.state}")
     st.sidebar.caption("Local artifacts only. The dashboard does not post reviews or execute code.")
-    if report.provider == "demo":
-        st.info("DEMO provider · deterministic curated recipes · no real-model evaluation")
     if report.context:
-        st.caption(
-            f"{report.context.repository} · {report.context.base_sha[:8]} → {report.context.head_sha[:8]}"
-        )
         st.caption("Languages: " + ", ".join(sorted(report.context.languages)))
         for warning in report.context.coverage_warnings:
             st.warning(warning)
