@@ -1,8 +1,8 @@
-# ATLAS run 862af921e6e8
+# ATLAS run d5f3bf4a3cfe
 
 State: DONE · provider: demo
 
-1 VERIFIED · 0 low-confidence · 7 tool calls · 10097 tokens · 2.94s
+1 VERIFIED · 0 low-confidence · 7 tool calls · 10097 tokens · 3.11s
 
 DEMO: deterministic fixture provider; no real model was used. Token counts are estimates.
 
@@ -17,9 +17,9 @@ Identical test passed on base and failed behaviorally on head twice with the sam
 Command (inside Docker): `python -m pytest -q -c /dev/null --confcutdir=/work -p no:cacheprovider /work/test_atlas_repro.py`
 
 ```text
-head: exit=1, timeout=False, 0.308s
-base: exit=0, timeout=False, 0.300s
-head-repeat: exit=1, timeout=False, 0.361s
+head: exit=1, timeout=False, 0.310s
+base: exit=0, timeout=False, 0.304s
+head-repeat: exit=1, timeout=False, 0.363s
 ```
 
 Reproducing input:

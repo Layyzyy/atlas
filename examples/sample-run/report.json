@@ -1,10 +1,10 @@
 {
-  "run_id": "862af921e6e8",
+  "run_id": "d5f3bf4a3cfe",
   "state": "DONE",
   "context": {
     "repository": "benchmark/sample_repo (measured fixture run)",
-    "base_sha": "cf4ecf8eebc618e90b1761b12df2caeb43eb8ca7",
-    "head_sha": "9903f0606bce1f7d89976b8b796f1355409106a1",
+    "base_sha": "fd2dea248804309da59bcc003cca896d7cac0b41",
+    "head_sha": "8f240082ec56e0ce70fa99ca43e9452e3634553f",
     "diff": "diff --git a/ledger.py b/ledger.py\nindex 0ae3f79..99695f2 100644\n--- a/ledger.py\n+++ b/ledger.py\n@@ -6,7 +6,7 @@ import sqlite3\n \n def inclusive_range(stop: int) -> list[int]:\n     \"\"\"Include both zero and stop.\"\"\"\n-    return list(range(stop + 1))\n+    return list(range(stop))\n \n \n def normalize_name(value: str | None) -> str:\n",
     "title": "",
     "body": "",
@@ -64,7 +64,7 @@
         "stdout": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_____________________________ test_atlas_contract ______________________________\n\n    def test_atlas_contract():\n>       assert ledger.inclusive_range(0) == [0]\nE       assert [] == [0]\nE         \nE         Right contains one more item: 0\nE         Use -v to get more diff\n\n../test_atlas_repro.py:4: AssertionError\n=========================== short test summary info ============================\nFAILED ../../dev::test_atlas_contract - assert [] == [0]\n1 failed in 0.01s\n",
         "stderr": "",
         "exit_code": 1,
-        "duration": 0.9689636660041288,
+        "duration": 0.9771587080031168,
         "test_code": "import ledger\n\ndef test_atlas_contract():\n    assert ledger.inclusive_range(0) == [0]\n",
         "attempts": 1,
         "executions": [
@@ -85,7 +85,7 @@
             "exit_code": 1,
             "stdout": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_____________________________ test_atlas_contract ______________________________\n\n    def test_atlas_contract():\n>       assert ledger.inclusive_range(0) == [0]\nE       assert [] == [0]\nE         \nE         Right contains one more item: 0\nE         Use -v to get more diff\n\n../test_atlas_repro.py:4: AssertionError\n=========================== short test summary info ============================\nFAILED ../../dev::test_atlas_contract - assert [] == [0]\n1 failed in 0.01s\n",
             "stderr": "",
-            "duration": 0.3083945410035085,
+            "duration": 0.3103368330048397,
             "timed_out": false,
             "revision": "head",
             "diagnostics": []
@@ -107,7 +107,7 @@
             "exit_code": 0,
             "stdout": ".                                                                        [100%]\n1 passed in 0.00s\n",
             "stderr": "",
-            "duration": 0.29951850000361446,
+            "duration": 0.304136999999173,
             "timed_out": false,
             "revision": "base",
             "diagnostics": []
@@ -129,7 +129,7 @@
             "exit_code": 1,
             "stdout": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_____________________________ test_atlas_contract ______________________________\n\n    def test_atlas_contract():\n>       assert ledger.inclusive_range(0) == [0]\nE       assert [] == [0]\nE         \nE         Right contains one more item: 0\nE         Use -v to get more diff\n\n../test_atlas_repro.py:4: AssertionError\n=========================== short test summary info ============================\nFAILED ../../dev::test_atlas_contract - assert [] == [0]\n1 failed in 0.01s\n",
             "stderr": "",
-            "duration": 0.3610506249970058,
+            "duration": 0.36268487499910407,
             "timed_out": false,
             "revision": "head-repeat",
             "diagnostics": []
@@ -141,6 +141,6 @@
   "error": "",
   "tokens": 10097,
   "tool_calls": 7,
-  "duration": 2.942084791997331,
+  "duration": 3.1144481249939417,
   "provider": "demo"
 }

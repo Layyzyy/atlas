@@ -13,8 +13,8 @@ Tokens are UTF-8 length / 3 estimates, not billed model tokens.
 
 | Pipeline | Recall | Precision | Clean PR FPR | Verification rate | Tokens / PR | Seconds / PR | Completed |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| ATLAS | 1.000 | 1.000 | 0.000 | 1.000 | 9626.050 | 2.913 | 20/20 |
-| Baseline | 1.000 | 1.000 | 0.000 | 0.000 | 772.300 | 0.002 | 20/20 |
+| ATLAS | 1.000 | 1.000 | 0.000 | 1.000 | 9625.950 | 2.417 | 20/20 |
+| Baseline | 1.000 | 1.000 | 0.000 | 0.000 | 772.300 | 0.001 | 20/20 |
 
 ## Protocol and scoring
 

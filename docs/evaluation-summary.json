@@ -4,8 +4,8 @@
     "precision": 1.0,
     "clean_pr_fpr": 0.0,
     "verification_rate": 1.0,
-    "tokens_per_pr": 9626.05,
-    "seconds_per_pr": 2.9132475895501555,
+    "tokens_per_pr": 9625.95,
+    "seconds_per_pr": 2.4168015082497734,
     "completed": 20,
     "cases": 20
   },
@@ -15,7 +15,7 @@
     "clean_pr_fpr": 0.0,
     "verification_rate": 0.0,
     "tokens_per_pr": 772.3,
-    "seconds_per_pr": 0.0016601040988462046,
+    "seconds_per_pr": 0.0010114416021679063,
     "completed": 20,
     "cases": 20
   }
