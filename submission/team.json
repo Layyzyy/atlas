@@ -1,0 +1,9 @@
+{
+  "team_name": "SWAPRALAY",
+  "contributions_confirmed": false,
+  "members": [
+    {"name": "Lay Shah", "student_id": "2102508763", "contributions": "Core agent pipeline: context/risk analysis, LLM adapter integration, orchestration, structured-output validation and differential verification."},
+    {"name": "Prashant CG", "student_id": "2102508782", "contributions": "Execution and safety: Docker sandbox, multi-language runtimes and tool runners, resource isolation, GitHub integration and security/failure guards."},
+    {"name": "Swayam Bangad", "student_id": "2102508726", "contributions": "User interface and assessment: CLI/dashboard, test and benchmark validation, evaluation reporting, documentation, demo-video and submission preparation."}
+  ]
+}

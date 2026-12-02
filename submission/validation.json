@@ -1,0 +1,7 @@
+{
+  "tests_passed": 83,
+  "tests_command": "ATLAS_TEST_DOCKER=1 .venv/bin/pytest -q",
+  "ruff": "passed",
+  "mypy": "passed",
+  "note": "83 tests passed with live Docker during local validation on December 3, 2026. Benchmark case count is separate."
+}

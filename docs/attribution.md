@@ -110,3 +110,11 @@ The multi-language image also uses [Node.js](https://nodejs.org/) (MIT plus bund
 [Lua](https://www.lua.org/) (MIT), [Perl](https://www.perl.org/) (Artistic or GPL), and
 [SQLite](https://sqlite.org/) (public domain). Debian packages and libraries retain their
 notices under `/usr/share/doc` in the image. No vendored runtime source is committed.
+
+## University artifact packaging
+
+[ReportLab](https://www.reportlab.com/) (BSD license) generates the three-page PDF, and
+[pypdf](https://pypdf.readthedocs.io/) (BSD-3-Clause) validates page count. These are
+packaging-only dependencies, pinned separately in `submission/requirements.txt`; they
+are not needed to execute ATLAS reviews. Python's standard-library zipfile/hashlib
+create and verify the source archive and manifest.

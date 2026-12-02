@@ -14,3 +14,5 @@ build/
 *.egg-info/
 runs/
 .DS_Store
+/output/
+/tmp/pdfs/
