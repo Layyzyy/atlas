@@ -29,6 +29,15 @@ def test_edges_and_truncation(tmp_path: Path) -> None:
     assert changed_lines(diff) == {"a.txt": [1]}
 
 
+def test_python_repo_without_tests(tmp_path: Path) -> None:
+    (tmp_path / "only.py").write_text("def f():\n    return 2\n")
+    diff = "--- a/only.py\n+++ b/only.py\n@@ -1,2 +1,2 @@\n def f():\n-    return 1\n+    return 2"
+    context = ContextAgent(Settings(_env_file=None)).build(
+        "local", "a", "b", diff, tmp_path, tmp_path
+    )
+    assert context.risks[0].symbol == "f" and not context.risks[0].tests
+
+
 @pytest.mark.parametrize(
     "name,kind",
     [("../escape", tarfile.REGTYPE), ("/absolute", tarfile.REGTYPE), ("link", tarfile.SYMTYPE)],

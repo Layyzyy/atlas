@@ -91,10 +91,9 @@ def extract_archive(data: bytes, destination: Path, *, strip_root: bool = False)
         raise ValueError("Archive exceeds size limit")
     total = 0
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as archive:
-        members = archive.getmembers()
-        if len(members) > 3000:
-            raise ValueError("Archive exceeds 3000 entries")
-        for member in members:
+        for index, member in enumerate(archive):
+            if index >= 3000:
+                raise ValueError("Archive exceeds 3000 entries")
             path = safe_path(member.name)
             if strip_root:
                 path = PurePosixPath(*path.parts[1:])
@@ -185,7 +184,9 @@ class ContextAgent:
         lines = changed_lines(diff)
         sources: dict[str, str] = {}
         trees: dict[str, ast.Module] = {}
-        for file in sorted(head.rglob("*.py"))[:200]:
+        files = sorted(head.rglob("*.py"))
+        truncated = truncated or len(files) > 200
+        for file in files[:200]:
             if file.stat().st_size > self.config.max_file_bytes:
                 truncated = True
                 continue

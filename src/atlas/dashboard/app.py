@@ -35,7 +35,10 @@ def main() -> None:
         st.info("No runs yet. Run atlas review-local on the sample repository to record evidence.")
         return
     labels = [f"{report.run_id} · {report.state} · {report.provider}" for _, report in runs]
-    index = st.sidebar.selectbox("Review run", range(len(runs)), format_func=lambda i: labels[i])
+    default_index = next((i for i, (path, _) in enumerate(runs) if path.name == "sample-run"), 0)
+    index = st.sidebar.selectbox(
+        "Review run", range(len(runs)), index=default_index, format_func=lambda i: labels[i]
+    )
     directory, report = runs[index]
     st.sidebar.code(report.run_id)
     st.sidebar.write(f"State: {report.state}")

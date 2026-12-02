@@ -23,7 +23,7 @@ def review_local(
     base: str = typer.Option(...),
     head: str = typer.Option(...),
     fix: bool = False,
-    max_hypotheses: int | None = None,
+    max_hypotheses: int | None = typer.Option(None, min=1, max=30),
     model: str | None = None,
 ) -> None:
     """Review Git commits without GitHub; reviewed code executes only in Docker."""
@@ -70,7 +70,7 @@ def review(
     pr_number: int,
     dry_run: bool = typer.Option(True, "--dry-run/--post"),
     fix: bool = False,
-    max_hypotheses: int | None = None,
+    max_hypotheses: int | None = typer.Option(None, min=1, max=30),
     model: str | None = None,
 ) -> None:
     """Review an allowlisted GitHub PR. Posting requires --post."""
