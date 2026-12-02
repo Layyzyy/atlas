@@ -10,6 +10,7 @@ from atlas.agents.context import ContextAgent
 from atlas.agents.investigator import InvestigatorAgent
 from atlas.agents.verifier import VerifierAgent
 from atlas.config import Settings
+from atlas.github import GitHubError
 from atlas.llm import LLMError, StructuredLLM, create_llm
 from atlas.models import Finding, PullRequestContext, RunReport, State, ToolResult
 from atlas.reporting import markdown_report
@@ -188,7 +189,7 @@ class Orchestrator:
         except (PermissionError, SandboxError, BudgetExceeded) as exc:
             self.report.error = str(exc)
             self.transition(State.ABORTED)
-        except LLMError as exc:
+        except (LLMError, GitHubError) as exc:
             self.report.error = str(exc)
             self.transition(State.ABORTED if "budget" in str(exc).lower() else State.FAILED)
         except (Exception, KeyboardInterrupt) as exc:

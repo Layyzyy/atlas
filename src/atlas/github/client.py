@@ -12,6 +12,7 @@ from atlas.agents.context import MAX_ARCHIVE, ContextAgent, extract_archive
 from atlas.config import Settings
 from atlas.models import PullRequestContext, RunReport, State, Status
 from atlas.reporting.reporter import finding_body, markdown_report
+from atlas.trace import TraceWriter
 
 
 class GitHubError(RuntimeError):
@@ -38,11 +39,16 @@ def comment_lines(diff: str) -> dict[str, set[int]]:
 
 class GitHubClient:
     def __init__(
-        self, config: Settings, client: httpx.Client | None = None, deadline: float | None = None
+        self,
+        config: Settings,
+        client: httpx.Client | None = None,
+        deadline: float | None = None,
+        trace: TraceWriter | None = None,
     ) -> None:
         self.config = config
         self.client = client or httpx.Client(timeout=20, follow_redirects=False)
         self.deadline = deadline
+        self.trace = trace
 
     def request(
         self,
@@ -55,6 +61,13 @@ class GitHubClient:
         remaining = self.deadline - time.monotonic() if self.deadline else 20
         if remaining <= 0:
             raise GitHubError("GitHub wall-clock budget exhausted")
+        if self.trace:
+            self.trace.emit(
+                State.UNDERSTAND if method == "GET" else State.REPORT,
+                "github_call",
+                method=method,
+                path=path,
+            )
         headers = {"Accept": accept, "X-GitHub-Api-Version": "2022-11-28"}
         token = self.config.github_token.get_secret_value()
         if token:

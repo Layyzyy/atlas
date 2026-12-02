@@ -42,6 +42,8 @@ def review_local(
     report = Orchestrator(config).run_local(path, base, head, fix=fix)
     print_report(report, console)
     console.print(f"Evidence: {config.runs_dir / report.run_id / 'report.md'}", markup=False)
+    if fix:
+        _show_fix(config.runs_dir / report.run_id)
     if report.state != State.DONE:
         raise typer.Exit(1)
 
@@ -89,9 +91,11 @@ def review(
         }
     )
     engine = Orchestrator(config)
-    client = GitHubClient(config, deadline=engine.started + config.max_seconds)
+    client = GitHubClient(config, deadline=engine.started + config.max_seconds, trace=engine.trace)
     report = engine.run(lambda workspace: client.fetch(repository, pr_number, workspace), fix=fix)
     print_report(report, console)
+    if fix:
+        _show_fix(config.runs_dir / report.run_id)
     if report.state != State.DONE:
         raise typer.Exit(1)
     try:
@@ -105,3 +109,13 @@ def review(
         State.DONE, "report_delivery", dry_run=dry_run, comments=len(payload["comments"])
     )
     console.print("Dry-run review saved." if dry_run else "GitHub review posted.")
+
+
+def _show_fix(directory: Path) -> None:
+    from rich.syntax import Syntax
+
+    for name in ["fix.patch", "fix-rejected.patch"]:
+        path = directory / name
+        if path.is_file():
+            console.print(f"Patch artifact: {path}", markup=False)
+            console.print(Syntax(path.read_text(), "diff"))
