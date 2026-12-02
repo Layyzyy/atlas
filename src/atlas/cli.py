@@ -60,3 +60,48 @@ def trace(run_id: str) -> None:
         console.print("Run trace was not found", style="red")
         raise typer.Exit(1)
     console.print(path.read_text(), markup=False, highlight=False)
+
+
+@app.command()
+def review(
+    repository: str,
+    pr_number: int,
+    dry_run: bool = typer.Option(True, "--dry-run/--post"),
+    fix: bool = False,
+    max_hypotheses: int | None = None,
+    model: str | None = None,
+) -> None:
+    """Review an allowlisted GitHub PR. Posting requires --post."""
+    from atlas.config import Settings
+    from atlas.github import GitHubClient, GitHubError
+    from atlas.models import State
+    from atlas.orchestrator import Orchestrator
+    from atlas.reporting import print_report
+    from atlas.trace import redact
+
+    config = Settings()
+    config = Settings.model_validate(
+        config.model_dump()
+        | {
+            key: value
+            for key, value in {"model": model, "max_hypotheses": max_hypotheses}.items()
+            if value is not None
+        }
+    )
+    engine = Orchestrator(config)
+    client = GitHubClient(config, deadline=engine.started + config.max_seconds)
+    report = engine.run(lambda workspace: client.fetch(repository, pr_number, workspace), fix=fix)
+    print_report(report, console)
+    if report.state != State.DONE:
+        raise typer.Exit(1)
+    try:
+        payload = client.post(report, dry_run=dry_run)
+    except (GitHubError, ValueError, PermissionError) as exc:
+        engine.trace.emit(State.DONE, "post_error", error=redact(str(exc)))
+        console.print(redact(str(exc)), markup=False)
+        raise typer.Exit(1) from None
+    engine.trace.save("github-review.json", __import__("json").dumps(payload, indent=2))
+    engine.trace.emit(
+        State.DONE, "report_delivery", dry_run=dry_run, comments=len(payload["comments"])
+    )
+    console.print("Dry-run review saved." if dry_run else "GitHub review posted.")
