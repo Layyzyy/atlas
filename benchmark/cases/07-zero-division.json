@@ -1,0 +1,11 @@
+{
+  "id": "07-zero-division",
+  "path": "ledger.py",
+  "old": "return None if denominator == 0 else numerator / denominator",
+  "new": "return numerator / denominator",
+  "symbol": "safe_divide",
+  "description": "Zero denominator raises",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

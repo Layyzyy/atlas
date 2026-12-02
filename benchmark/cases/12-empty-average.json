@@ -1,0 +1,11 @@
+{
+  "id": "12-empty-average",
+  "path": "ledger.py",
+  "old": "return sum(values) / len(values) if values else 0.0",
+  "new": "return sum(values) / len(values)",
+  "symbol": "average",
+  "description": "Empty averages divide by zero",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

@@ -1,0 +1,11 @@
+{
+  "id": "15-range-boundary",
+  "path": "ledger.py",
+  "old": "return low <= amount <= high",
+  "new": "return low <= amount < high",
+  "symbol": "within",
+  "description": "Inclusive upper bound is excluded",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

@@ -1,0 +1,11 @@
+{
+  "id": "01-off-by-one",
+  "path": "ledger.py",
+  "old": "return list(range(stop + 1))",
+  "new": "return list(range(stop))",
+  "symbol": "inclusive_range",
+  "description": "Inclusive range drops its endpoint",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

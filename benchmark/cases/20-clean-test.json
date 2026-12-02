@@ -1,0 +1,11 @@
+{
+  "id": "20-clean-test",
+  "path": "tests/test_contracts.py",
+  "old": "def test_arithmetic():",
+  "new": "def test_arithmetic():\n    assert inclusive_range(0) == [0]",
+  "symbol": "",
+  "description": "Adds a passing boundary assertion",
+  "seeded": false,
+  "category": "bug",
+  "expected_findings": 0
+}

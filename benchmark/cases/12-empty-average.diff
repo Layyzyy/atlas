@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -61,7 +61,7 @@
+ 
+ def average(values: list[float]) -> float:
+     """An empty sequence has the application-defined average zero."""
+-    return sum(values) / len(values) if values else 0.0
++    return sum(values) / len(values)
+ 
+ 
+ def first(values: list[int], default: int | None = None) -> int | None:

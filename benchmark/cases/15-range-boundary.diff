@@ -1,0 +1,8 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -76,4 +76,4 @@
+ 
+ def within(amount: float, low: float, high: float) -> bool:
+     """Both bounds are inclusive."""
+-    return low <= amount <= high
++    return low <= amount < high

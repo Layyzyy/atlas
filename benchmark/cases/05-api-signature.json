@@ -1,0 +1,11 @@
+{
+  "id": "05-api-signature",
+  "path": "ledger.py",
+  "old": "def greet(name: str, punctuation: str = \"!\") -> str:",
+  "new": "def greet(name: str) -> str:\n    punctuation = \"!\"",
+  "symbol": "greet",
+  "description": "Public punctuation argument was removed",
+  "seeded": true,
+  "category": "breaking-api",
+  "expected_findings": 1
+}

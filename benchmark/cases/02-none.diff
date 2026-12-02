@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -11,7 +11,7 @@
+ 
+ def normalize_name(value: str | None) -> str:
+     """None is an empty name."""
+-    return (value or "").strip().lower()
++    return value.strip().lower()
+ 
+ 
+ def lookup_user(connection: sqlite3.Connection, name: str) -> list[tuple[str]]:

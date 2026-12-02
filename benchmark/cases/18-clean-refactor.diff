@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -46,7 +46,7 @@
+ 
+ def is_adult(age: int) -> bool:
+     """Eighteen counts as an adult."""
+-    return age >= 18
++    return 18 <= age
+ 
+ 
+ def parse_enabled(value: str) -> bool:

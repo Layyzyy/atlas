@@ -1,0 +1,11 @@
+{
+  "id": "16-removed-test",
+  "path": "tests/test_contracts.py",
+  "old": "\ndef test_zero_total():\n    assert percentage(1, 0) == 0\n",
+  "new": "",
+  "symbol": "test_zero_total",
+  "description": "Zero-total regression test was removed",
+  "seeded": true,
+  "category": "missing-tests",
+  "expected_findings": 1
+}

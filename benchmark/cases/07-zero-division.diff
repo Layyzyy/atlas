@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -36,7 +36,7 @@
+ 
+ def safe_divide(numerator: float, denominator: float) -> float | None:
+     """Return None for zero denominator."""
+-    return None if denominator == 0 else numerator / denominator
++    return numerator / denominator
+ 
+ 
+ def sorted_copy(values: list[int]) -> list[int]:

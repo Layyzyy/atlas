@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -31,7 +31,7 @@
+ 
+ def discounted(price: float, rate: float) -> float:
+     """A rate of .2 removes twenty percent."""
+-    return price * (1 - rate)
++    return price * rate
+ 
+ 
+ def safe_divide(numerator: float, denominator: float) -> float | None:

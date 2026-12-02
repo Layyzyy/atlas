@@ -1,0 +1,9 @@
+--- a/tests/test_contracts.py
++++ b/tests/test_contracts.py
+@@ -49,6 +49,3 @@
+     assert lookup_user(connection, "Ada") == [("Ada",)]
+     connection.close()
+ 
+-
+-def test_zero_total():
+-    assert percentage(1, 0) == 0

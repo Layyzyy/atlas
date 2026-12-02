@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -66,7 +66,7 @@
+ 
+ def first(values: list[int], default: int | None = None) -> int | None:
+     """Return the first item, or the supplied default."""
+-    return values[0] if values else default
++    return values[-1] if values else default
+ 
+ 
+ def percentage(part: float, total: float) -> float:

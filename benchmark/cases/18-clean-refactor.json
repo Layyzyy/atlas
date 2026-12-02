@@ -1,0 +1,11 @@
+{
+  "id": "18-clean-refactor",
+  "path": "ledger.py",
+  "old": "return age >= 18",
+  "new": "return 18 <= age",
+  "symbol": "",
+  "description": "Equivalent comparison",
+  "seeded": false,
+  "category": "bug",
+  "expected_findings": 0
+}

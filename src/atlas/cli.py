@@ -143,3 +143,21 @@ def dashboard(port: int = typer.Option(8501, min=1024, max=65535)) -> None:
         check=False,
     )
     raise typer.Exit(result.returncode)
+
+
+@app.command()
+def benchmark(
+    baseline: bool = False, limit: int | None = typer.Option(None, min=1, max=20)
+) -> None:
+    """Measure the seeded corpus in Docker; --baseline includes the one-call comparator."""
+    from atlas.config import Settings
+    from atlas.evaluation import run_benchmark
+
+    try:
+        rows = run_benchmark(Settings(), include_baseline=baseline, limit=limit)
+    except (ValueError, RuntimeError) as exc:
+        console.print(str(exc), markup=False)
+        raise typer.Exit(1) from None
+    console.print("Measured results written to docs/evaluation.md and docs/evaluation.csv")
+    if any(row["state"] != "DONE" for row in rows):
+        raise typer.Exit(1)

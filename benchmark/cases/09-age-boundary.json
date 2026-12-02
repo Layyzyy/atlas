@@ -1,0 +1,11 @@
+{
+  "id": "09-age-boundary",
+  "path": "ledger.py",
+  "old": "return age >= 18",
+  "new": "return age > 18",
+  "symbol": "is_adult",
+  "description": "Adult boundary excludes eighteen",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

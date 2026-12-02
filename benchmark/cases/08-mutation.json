@@ -1,0 +1,11 @@
+{
+  "id": "08-mutation",
+  "path": "ledger.py",
+  "old": "return sorted(values)",
+  "new": "values.sort()\n    return values",
+  "symbol": "sorted_copy",
+  "description": "Sorting mutates caller data",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

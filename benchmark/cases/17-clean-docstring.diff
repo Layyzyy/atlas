@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -5,7 +5,7 @@
+ 
+ 
+ def inclusive_range(stop: int) -> list[int]:
+-    """Include both zero and stop."""
++    """Include zero and the endpoint."""
+     return list(range(stop + 1))
+ 
+ 

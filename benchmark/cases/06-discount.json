@@ -1,0 +1,11 @@
+{
+  "id": "06-discount",
+  "path": "ledger.py",
+  "old": "return price * (1 - rate)",
+  "new": "return price * rate",
+  "symbol": "discounted",
+  "description": "Discount returns the removed amount",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

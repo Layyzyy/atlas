@@ -1,0 +1,11 @@
+{
+  "id": "14-percentage",
+  "path": "ledger.py",
+  "old": "return part / total * 100 if total else 0.0",
+  "new": "return part // total * 100 if total else 0.0",
+  "symbol": "percentage",
+  "description": "Percentage truncates fractional ratios",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

@@ -1,0 +1,11 @@
+{
+  "id": "10-boolean",
+  "path": "ledger.py",
+  "old": "return value.lower() in {\"true\", \"1\", \"yes\"}",
+  "new": "return bool(value)",
+  "symbol": "parse_enabled",
+  "description": "False text is interpreted as enabled",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

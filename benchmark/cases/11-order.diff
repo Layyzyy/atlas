@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -56,7 +56,7 @@
+ 
+ def unique_preserving(values: list[int]) -> list[int]:
+     """Remove duplicates while preserving first occurrence order."""
+-    return list(dict.fromkeys(values))
++    return list(set(values))
+ 
+ 
+ def average(values: list[float]) -> float:

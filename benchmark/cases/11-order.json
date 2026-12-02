@@ -1,0 +1,11 @@
+{
+  "id": "11-order",
+  "path": "ledger.py",
+  "old": "return list(dict.fromkeys(values))",
+  "new": "return list(set(values))",
+  "symbol": "unique_preserving",
+  "description": "Deduplication loses insertion order",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

@@ -1,0 +1,11 @@
+{
+  "id": "13-first-item",
+  "path": "ledger.py",
+  "old": "return values[0] if values else default",
+  "new": "return values[-1] if values else default",
+  "symbol": "first",
+  "description": "First returns the last element",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

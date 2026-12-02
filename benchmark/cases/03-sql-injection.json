@@ -1,0 +1,11 @@
+{
+  "id": "03-sql-injection",
+  "path": "ledger.py",
+  "old": "return connection.execute(\"SELECT name FROM users WHERE name = ?\", (name,)).fetchall()",
+  "new": "return connection.execute(f\"SELECT name FROM users WHERE name = '{name}'\").fetchall()",
+  "symbol": "lookup_user",
+  "description": "User input is interpreted as SQL",
+  "seeded": true,
+  "category": "security",
+  "expected_findings": 1
+}

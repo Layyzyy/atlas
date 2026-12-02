@@ -1,0 +1,11 @@
+{
+  "id": "02-none",
+  "path": "ledger.py",
+  "old": "return (value or \"\").strip().lower()",
+  "new": "return value.strip().lower()",
+  "symbol": "normalize_name",
+  "description": "None name no longer normalizes",
+  "seeded": true,
+  "category": "bug",
+  "expected_findings": 1
+}

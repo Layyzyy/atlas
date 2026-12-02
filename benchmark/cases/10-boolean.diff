@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -51,7 +51,7 @@
+ 
+ def parse_enabled(value: str) -> bool:
+     """Recognize true, 1 and yes, case-insensitively."""
+-    return value.lower() in {"true", "1", "yes"}
++    return bool(value)
+ 
+ 
+ def unique_preserving(values: list[int]) -> list[int]:

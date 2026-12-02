@@ -1,0 +1,11 @@
+{
+  "id": "19-clean-comment",
+  "path": "ledger.py",
+  "old": "return values[0] if values else default",
+  "new": "return values[0] if values else default  # Preserve caller default",
+  "symbol": "",
+  "description": "Comment-only addition",
+  "seeded": false,
+  "category": "bug",
+  "expected_findings": 0
+}

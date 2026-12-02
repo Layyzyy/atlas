@@ -1,0 +1,12 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -41,7 +41,8 @@
+ 
+ def sorted_copy(values: list[int]) -> list[int]:
+     """Sort without mutating the caller's list."""
+-    return sorted(values)
++    values.sort()
++    return values
+ 
+ 
+ def is_adult(age: int) -> bool:

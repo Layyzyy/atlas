@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -16,7 +16,7 @@
+ 
+ def lookup_user(connection: sqlite3.Connection, name: str) -> list[tuple[str]]:
+     """Look up a literal name, including quotes; never interpret it as SQL."""
+-    return connection.execute("SELECT name FROM users WHERE name = ?", (name,)).fetchall()
++    return connection.execute(f"SELECT name FROM users WHERE name = '{name}'").fetchall()
+ 
+ 
+ def configured_password() -> str:

@@ -1,0 +1,11 @@
+{
+  "id": "17-clean-docstring",
+  "path": "ledger.py",
+  "old": "Include both zero and stop.",
+  "new": "Include zero and the endpoint.",
+  "symbol": "",
+  "description": "Docstring-only clarification",
+  "seeded": false,
+  "category": "bug",
+  "expected_findings": 0
+}

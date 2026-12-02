@@ -1,0 +1,11 @@
+--- a/ledger.py
++++ b/ledger.py
+@@ -71,7 +71,7 @@
+ 
+ def percentage(part: float, total: float) -> float:
+     """Return a percentage; a zero total yields zero."""
+-    return part / total * 100 if total else 0.0
++    return part // total * 100 if total else 0.0
+ 
+ 
+ def within(amount: float, low: float, high: float) -> bool:
