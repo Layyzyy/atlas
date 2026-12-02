@@ -105,6 +105,7 @@ class VerifierAgent:
             head_result = self.executor.execute(
                 head, list(REPRO_COMMAND), test_code=code, timeout=self.timeout
             )
+            head_result.revision = "head"
             executions.append(head_result)
             if head_result.exit_code == 0 and not head_result.timed_out:
                 return self.result(
@@ -124,6 +125,7 @@ class VerifierAgent:
             base_result = self.executor.execute(
                 base, list(REPRO_COMMAND), test_code=code, timeout=self.timeout
             )
+            base_result.revision = "base"
             executions.append(base_result)
             if base_result.exit_code != 0 or base_result.timed_out:
                 feedback = (
@@ -134,6 +136,7 @@ class VerifierAgent:
             repeat = self.executor.execute(
                 head, list(REPRO_COMMAND), test_code=code, timeout=self.timeout
             )
+            repeat.revision = "head-repeat"
             executions.append(repeat)
             if failed_behaviorally(repeat) and failure_signature(repeat) == failure_signature(
                 head_result
@@ -169,7 +172,7 @@ class VerifierAgent:
         executions: list[ToolResult],
     ) -> VerificationResult:
         # The head execution is retained explicitly; executions contain all base/repeat observations.
-        first = executions[0] if executions else None
+        first = next((item for item in reversed(executions) if item.revision == "head"), None)
         return VerificationResult(
             hypothesis_id=hypothesis.id,
             status=status,

@@ -1,5 +1,6 @@
 import json
 import math
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 
@@ -38,6 +39,7 @@ class HTTPProvider:
     def __init__(self, config: Settings, client: httpx.Client | None = None) -> None:
         self.config = config
         self.client = client or httpx.Client(timeout=config.llm_timeout, follow_redirects=False)
+        self.request_timeout = config.llm_timeout
 
     def complete(self, system: str, payload: str, schema: dict[str, Any]) -> Reply:
         cfg = self.config
@@ -73,7 +75,9 @@ class HTTPProvider:
                 "response_format": {"type": "json_object"},
             }
         try:
-            response = self.client.post(url, headers=headers, json=body)
+            response = self.client.post(
+                url, headers=headers, json=body, timeout=self.request_timeout
+            )
             response.raise_for_status()
             data = response.json()
             if cfg.llm_provider == "anthropic":
@@ -119,10 +123,17 @@ class StructuredLLM:
         self.calls = 0
         self.measured = True
         self.events: list[dict[str, Any]] = []
+        self.deadline: float | None = None
 
     def ask(self, task: str, data: dict[str, Any], output: type[T]) -> T:
         error = ""
         for attempt in range(3):
+            if self.deadline is not None:
+                remaining = self.deadline - time.monotonic()
+                if remaining <= 0:
+                    raise LLMError("Wall-clock budget exhausted")
+                if isinstance(self.provider, HTTPProvider):
+                    self.provider.request_timeout = min(self.provider.config.llm_timeout, remaining)
             payload = json.dumps(
                 {
                     "task": task,

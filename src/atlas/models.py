@@ -62,6 +62,7 @@ class ToolResult(Model):
     stderr: str = ""
     duration: float = 0
     timed_out: bool = False
+    revision: str = ""
     diagnostics: list[dict[str, Any]] = Field(default_factory=list)
 
 
