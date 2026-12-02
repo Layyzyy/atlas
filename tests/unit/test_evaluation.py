@@ -54,3 +54,20 @@ def test_metrics_use_observations_not_constants() -> None:
     assert scores["precision"] == 1 / 3
     assert scores["clean_pr_fpr"] == 1
     assert scores["seconds_per_pr"] == 3 and scores["completed"] == 1
+
+
+def test_deleted_function_uses_deletion_boundary(tmp_path) -> None:
+    from atlas.evaluation import create_case_repo, seeded_spans
+
+    case = next(case for case in load_cases() if case.id == "16-removed-test")
+    repo = create_case_repo(case, tmp_path / "fixture")
+    spans = seeded_spans(case, repo)
+    deleted_line = min(start for start, _ in spans)
+    hypothesis = Hypothesis(
+        id="removed",
+        path=case.path,
+        line=deleted_line,
+        title="Removed test",
+        explanation="Test is gone",
+    )
+    assert score_comments(case, [hypothesis], spans) == (1, 0, 0)

@@ -90,9 +90,7 @@ def main() -> None:
                 st.json(event.data)
     with context_tab:
         if report.context:
-            st.dataframe(
-                [risk.model_dump() for risk in report.context.risks], use_container_width=True
-            )
+            st.dataframe([risk.model_dump() for risk in report.context.risks], width="stretch")
             st.code(report.context.diff, language="diff")
     with benchmark:
         evaluation = project / "docs" / "evaluation.md"

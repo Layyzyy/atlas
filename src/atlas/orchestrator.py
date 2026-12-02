@@ -5,6 +5,7 @@ import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from atlas.agents.context import ContextAgent
 from atlas.agents.investigator import InvestigatorAgent
@@ -88,7 +89,11 @@ class Orchestrator:
         self.sandbox = sandbox or DockerSandbox(config.sandbox_image)
         self.state = State.START
         self.run_id = uuid.uuid4().hex[:12]
-        self.trace = TraceWriter(config.runs_dir / self.run_id, self.run_id)
+        self.trace = TraceWriter(
+            config.runs_dir / self.run_id,
+            self.run_id,
+            (config.llm_api_key.get_secret_value(), config.github_token.get_secret_value()),
+        )
         self.report = RunReport(run_id=self.run_id, state=self.state, provider=config.llm_provider)
         self.started = time.monotonic()
         self.budget = BudgetExecutor(
@@ -110,6 +115,10 @@ class Orchestrator:
             for event in self.llm.events[self.llm_cursor :]:
                 self.trace.emit(self.state, "llm_call", **event)
             self.llm_cursor = len(self.llm.events)
+
+    def record_llm(self, event: dict[str, Any]) -> None:
+        self.trace.emit(self.state, "llm_call", **event)
+        self.llm_cursor = len(self.llm.events) if self.llm else 0
 
     def run_local(self, repo: Path, base: str, head: str, *, fix: bool = False) -> RunReport:
         def prepare(workspace: Path) -> PullRequestContext:
@@ -148,6 +157,7 @@ class Orchestrator:
                     self.sandbox.preflight()
                 self.llm = self.llm or create_llm(self.config)
                 self.llm.deadline = self.started + self.config.max_seconds
+                self.llm.on_event = self.record_llm
                 self.transition(State.INVESTIGATE)
                 investigator = InvestigatorAgent(
                     self.llm,

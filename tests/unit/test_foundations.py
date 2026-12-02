@@ -30,3 +30,21 @@ def test_trace_redacts_secrets(tmp_path: Path) -> None:
 def test_models_and_cli() -> None:
     assert RiskItem(path="a.py").score == 1
     assert CliRunner().invoke(app, ["--help"]).exit_code == 0
+
+
+def test_redaction_preserves_nested_json_and_known_credentials(tmp_path: Path) -> None:
+    import json
+
+    writer = TraceWriter(tmp_path, "x", ("opaque-credential-123",))
+    writer.emit(
+        State.START,
+        "test",
+        source='API_KEY = "sensitive-value"',
+        nested={"output": 'api_key="nested-value" opaque-credential-123'},
+    )
+    event = json.loads(writer.path.read_text())
+    assert "sensitive-value" not in str(event)
+    assert "nested-value" not in str(event)
+    assert "opaque-credential-123" not in str(event)
+    writer.save("report.json", json.dumps({"text": 'password="another-value"'}))
+    assert "another-value" not in json.loads((tmp_path / "report.json").read_text())["text"]

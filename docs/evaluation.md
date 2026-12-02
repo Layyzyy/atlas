@@ -13,15 +13,15 @@ Tokens are UTF-8 length / 3 estimates, not billed model tokens.
 
 | Pipeline | Recall | Precision | Clean PR FPR | Verification rate | Tokens / PR | Seconds / PR | Completed |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| ATLAS | 0.938 | 0.938 | 0.000 | 1.000 | 9625.900 | 2.452 | 20/20 |
-| Baseline | 0.938 | 0.938 | 0.000 | 0.000 | 772.300 | 0.001 | 20/20 |
+| ATLAS | 1.000 | 1.000 | 0.000 | 1.000 | 9626.050 | 2.913 | 20/20 |
+| Baseline | 1.000 | 1.000 | 0.000 | 0.000 | 772.300 | 0.002 | 20/20 |
 
 ## Protocol and scoring
 
 - Both pipelines use the same configured provider/model and base-to-head diff. The baseline makes exactly one request, with no validation retries, tools, context expansion or verification. ATLAS uses AST context and real tool observations for its subsequent decisions.
 - Each mutation is a separate two-commit repository based on the same correct sample. There are 16 independent seeded defects and four clean controls in the full corpus. `benchmark/cases/` contains the actual diff and mutation metadata.
 - ATLAS postable comments are VERIFIED findings from DONE runs. Nothing is actually posted to GitHub. The baseline accepts all schema-valid model comments without verification.
-- Matching requires the seeded file and a line in the affected function's base or head span. One matching comment is one TP; duplicate or unmatched comments are FP. Matching location does not prove that free-text diagnoses are correct; manual adjudication is needed for real-model publication claims.
+- Matching requires the seeded file and a line in the affected function's base or head span (or the immediately preceding deletion boundary for a removed function). One matching comment is one TP; duplicate or unmatched comments are FP. Matching location does not prove that free-text diagnoses are correct; manual adjudication is needed for real-model publication claims.
 - Recall = TP / (TP + FN). Precision = TP / (TP + FP). A run with no comments has undefined precision (N/A). Clean PR FPR = clean cases with any comment / clean cases. Verification rate = VERIFIED / investigated hypotheses (baseline is zero because it does no verification).
 - Errors and budget exhaustion count as missed seeded issues, and are retained in CSV. An aborted partial review contributes no postable comments. Timings include local context, tool startup and verification for ATLAS, and one provider request for the baseline.
 - A VERIFIED regression requires head failure, base success, then the same head failure signature in a fresh container. This reduces pre-existing/flaky reports but does not establish a universal proof or defeat arbitrary malicious test-output tampering.

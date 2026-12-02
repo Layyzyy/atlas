@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import tarfile
+import threading
 from pathlib import Path, PurePosixPath
 
 from atlas.config import Settings
@@ -22,7 +23,7 @@ def git(repo: Path, *args: str) -> bytes:
         "GIT_TERMINAL_PROMPT": "0",
     }
     try:
-        result = subprocess.run(
+        process = subprocess.Popen(
             [
                 "git",
                 "--no-optional-locks",
@@ -34,17 +35,48 @@ def git(repo: Path, *args: str) -> bytes:
             ],
             cwd=repo,
             env=env,
-            capture_output=True,
-            timeout=20,
-            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
         )
+        output, errors = bytearray(), bytearray()
+        oversized = threading.Event()
+
+        def drain(stream: object, buffer: bytearray, limit: int) -> None:
+            from typing import BinaryIO, cast
+
+            reader = cast(BinaryIO, stream)
+            try:
+                while block := reader.read(8192):
+                    if len(buffer) + len(block) > limit:
+                        oversized.set()
+                        process.kill()
+                        break
+                    buffer.extend(block)
+            finally:
+                reader.close()
+
+        readers = [
+            threading.Thread(target=drain, args=(process.stdout, output, MAX_ARCHIVE)),
+            threading.Thread(target=drain, args=(process.stderr, errors, 10000)),
+        ]
+        for reader in readers:
+            reader.start()
+        try:
+            process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+            raise
+        finally:
+            for reader in readers:
+                reader.join(timeout=5)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ValueError("Unable to read Git repository") from exc
-    if result.returncode:
+    if oversized.is_set():
+        raise ValueError("Repository data exceeds the snapshot/output limit")
+    if process.returncode:
         raise ValueError("Git read failed: check repository and base/head commit references")
-    if len(result.stdout) > MAX_ARCHIVE:
-        raise ValueError("Repository data exceeds the 32 MiB snapshot limit")
-    return result.stdout
+    return bytes(output)
 
 
 def safe_path(name: str) -> PurePosixPath:

@@ -103,6 +103,7 @@ def seeded_spans(case: Case, repo: Path) -> list[tuple[int, int]]:
     from atlas.agents.context import git
 
     spans: list[tuple[int, int]] = []
+    head_present = False
     for ref in ["atlas-base", "HEAD"]:
         source = git(repo, "show", f"{ref}:{case.path}").decode()
         tree = ast.parse(source)
@@ -112,6 +113,10 @@ def seeded_spans(case: Case, repo: Path) -> list[tuple[int, int]]:
                 and node.name == case.symbol
             ):
                 spans.append((node.lineno, node.end_lineno or node.lineno))
+                head_present = head_present or ref == "HEAD"
+    if not head_present and spans:
+        # A deleted function has no head line. Unified diffs anchor it immediately before deletion.
+        spans.append((max(1, spans[0][0] - 1), spans[0][0]))
     return spans
 
 
@@ -216,7 +221,7 @@ Tokens are {"provider-reported when available, otherwise UTF-8 length / 3 estima
 - Both pipelines use the same configured provider/model and base-to-head diff. The baseline makes exactly one request, with no validation retries, tools, context expansion or verification. ATLAS uses AST context and real tool observations for its subsequent decisions.
 - Each mutation is a separate two-commit repository based on the same correct sample. There are 16 independent seeded defects and four clean controls in the full corpus. `benchmark/cases/` contains the actual diff and mutation metadata.
 - ATLAS postable comments are VERIFIED findings from DONE runs. Nothing is actually posted to GitHub. The baseline accepts all schema-valid model comments without verification.
-- Matching requires the seeded file and a line in the affected function's base or head span. One matching comment is one TP; duplicate or unmatched comments are FP. Matching location does not prove that free-text diagnoses are correct; manual adjudication is needed for real-model publication claims.
+- Matching requires the seeded file and a line in the affected function's base or head span (or the immediately preceding deletion boundary for a removed function). One matching comment is one TP; duplicate or unmatched comments are FP. Matching location does not prove that free-text diagnoses are correct; manual adjudication is needed for real-model publication claims.
 - Recall = TP / (TP + FN). Precision = TP / (TP + FP). A run with no comments has undefined precision (N/A). Clean PR FPR = clean cases with any comment / clean cases. Verification rate = VERIFIED / investigated hypotheses (baseline is zero because it does no verification).
 - Errors and budget exhaustion count as missed seeded issues, and are retained in CSV. An aborted partial review contributes no postable comments. Timings include local context, tool startup and verification for ATLAS, and one provider request for the baseline.
 - A VERIFIED regression requires head failure, base success, then the same head failure signature in a fresh container. This reduces pre-existing/flaky reports but does not establish a universal proof or defeat arbitrary malicious test-output tampering.

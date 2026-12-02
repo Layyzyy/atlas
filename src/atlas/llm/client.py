@@ -1,6 +1,7 @@
 import json
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 
@@ -124,6 +125,7 @@ class StructuredLLM:
         self.measured = True
         self.events: list[dict[str, Any]] = []
         self.deadline: float | None = None
+        self.on_event: Callable[[dict[str, Any]], None] | None = None
 
     def ask(self, task: str, data: dict[str, Any], output: type[T]) -> T:
         error = ""
@@ -146,30 +148,41 @@ class StructuredLLM:
             if self.tokens + estimate + 4096 > self.max_tokens:
                 raise LLMError("Token budget exhausted before provider call")
             self.calls += 1
-            try:
-                reply = self.provider.complete(SYSTEM, payload, output.model_json_schema())
-            except (TimeoutError, httpx.TimeoutException) as exc:
-                self.events.append({"task": task, "attempt": attempt + 1, "error": "timeout"})
-                raise LLMError("LLM timed out") from exc
-            used = reply.tokens or estimate + math.ceil(len(reply.text.encode()) / 3)
-            self.tokens += used
-            self.measured = self.measured and reply.measured
-            event: dict[str, Any] = {
-                "task": task,
-                "attempt": attempt + 1,
-                "tokens": used,
-                "measured": reply.measured,
-            }
+            event: dict[str, Any] = {"task": task, "attempt": attempt + 1}
             self.events.append(event)
-            if self.tokens > self.max_tokens:
-                raise LLMError("Token budget exhausted after provider call")
+            started = time.monotonic()
             try:
-                result = output.model_validate_json(reply.text)
-                event["result"] = result.model_dump()
-                return result
-            except ValidationError as exc:
-                error = str(exc)[:2000]
-                event["validation_error"] = error
+                try:
+                    reply = self.provider.complete(SYSTEM, payload, output.model_json_schema())
+                except (TimeoutError, httpx.TimeoutException) as exc:
+                    event["error"] = "timeout"
+                    self.tokens += estimate
+                    self.measured = False
+                    raise LLMError("LLM timed out") from exc
+                except LLMError:
+                    event["error"] = "provider request failed"
+                    self.tokens += estimate
+                    self.measured = False
+                    raise
+                used = reply.tokens or estimate + math.ceil(len(reply.text.encode()) / 3)
+                self.tokens += used
+                self.measured = self.measured and reply.measured
+                event.update(tokens=used, measured=reply.measured)
+                if self.tokens > self.max_tokens:
+                    raise LLMError("Token budget exhausted after provider call")
+                if self.deadline is not None and time.monotonic() > self.deadline:
+                    raise LLMError("Wall-clock budget exhausted after provider call")
+                try:
+                    result = output.model_validate_json(reply.text)
+                    event["result"] = result.model_dump()
+                    return result
+                except ValidationError as exc:
+                    error = str(exc)[:2000]
+                    event["validation_error"] = error
+            finally:
+                event["duration"] = time.monotonic() - started
+                if self.on_event:
+                    self.on_event(event)
         raise LLMError("Structured output remained invalid after 2 retries")
 
 

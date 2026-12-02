@@ -1,21 +1,21 @@
 {
   "ATLAS": {
-    "recall": 0.9375,
-    "precision": 0.9375,
+    "recall": 1.0,
+    "precision": 1.0,
     "clean_pr_fpr": 0.0,
     "verification_rate": 1.0,
-    "tokens_per_pr": 9625.9,
-    "seconds_per_pr": 2.452233820901165,
+    "tokens_per_pr": 9626.05,
+    "seconds_per_pr": 2.9132475895501555,
     "completed": 20,
     "cases": 20
   },
   "Baseline": {
-    "recall": 0.9375,
-    "precision": 0.9375,
+    "recall": 1.0,
+    "precision": 1.0,
     "clean_pr_fpr": 0.0,
     "verification_rate": 0.0,
     "tokens_per_pr": 772.3,
-    "seconds_per_pr": 0.0010504709018277936,
+    "seconds_per_pr": 0.0016601040988462046,
     "completed": 20,
     "cases": 20
   }
