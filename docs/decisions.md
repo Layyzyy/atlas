@@ -85,3 +85,21 @@
 - Existing evaluation/sample-run files modified before this task are preserved and not
   included in the extension commit. Multi-language integration tests are separate from
   the existing Python-only demo benchmark. See multi_language.md for precise limitations.
+
+## Provider rate-limit recovery
+
+- HTTP failures retain a sanitized status, provider code and message. Configured keys and
+  common credential patterns are redacted; raw response bodies and failed generations
+  are not logged. This makes Groq 429 quota failures distinguishable from authentication,
+  invalid-model and JSON-generation errors.
+- Each structured request has at most three attempts total, shared by JSON repair and
+  rate-limit recovery. HTTP 429 respects numeric Retry-After (or a seconds hint in the
+  provider message), adds a small delay margin, and refuses waits above 60 seconds or
+  past the remaining review deadline. Daily/oversized quota failures therefore remain
+  explicit instead of retrying indefinitely. Other HTTP errors are not retried blindly.
+- A rejected 429 request does not add an estimated prompt to the successful token count.
+  Provider-side JSON-generation rejection can consume tokens, so it is conservatively
+  estimated and marks usage as estimated.
+- Investigation prompts use bounded per-file source/diff snippets and compact tool output,
+  avoiding duplicate parsed diagnostics. This helps fit low input-token-per-minute limits;
+  it does not bypass the provider's quota or imply full PR coverage.

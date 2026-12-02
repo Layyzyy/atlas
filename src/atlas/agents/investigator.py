@@ -24,7 +24,7 @@ class InvestigatorAgent:
                 "plan",
                 {
                     "risk": risk.model_dump(),
-                    "diff": focused_diff[:12000],
+                    "diff": focused_diff[:4000],
                     "allowed_tools": permitted,
                     "runtime": RUNTIMES.get(risk.language, "generic text only"),
                 },
@@ -36,7 +36,7 @@ class InvestigatorAgent:
                 if key not in self.results:
                     self.results[key] = self.tools.run(tool, head, path=risk.path)
             related = {
-                name: source[:16000]
+                name: source[:8000]
                 for name, source in context.sources.items()
                 if name == risk.path or name in {test.rsplit(":", 1)[0] for test in risk.tests}
             }
@@ -45,14 +45,19 @@ class InvestigatorAgent:
                 "available_runtime": RUNTIMES.get(
                     risk.language, "No bundled native runtime; generic text checks only"
                 ),
-                "diff": focused_diff[:16000],
+                "diff": focused_diff[:6000],
                 "sources": related,
                 "title": context.title[:1000],
                 "body": context.body[:2000],
                 "linked_issue": context.linked_issue[:2000],
                 "tools": [
-                    result.model_dump()
-                    | {"stdout": result.stdout[:5000], "stderr": result.stderr[:2000]}
+                    {
+                        "tool": result.tool,
+                        "exit_code": result.exit_code,
+                        "timed_out": result.timed_out,
+                        "stdout": result.stdout[:2000],
+                        "stderr": result.stderr[:1000],
+                    }
                     for key, result in self.results.items()
                     if key in permitted or key == f"syntax:{risk.path}"
                 ],

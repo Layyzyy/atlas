@@ -66,3 +66,68 @@ def test_http_protocols(kind: str) -> None:
     llm = StructuredLLM(provider)
     assert llm.ask("x", {}, Hypotheses).items == []
     assert llm.tokens == 14 and llm.measured
+
+
+def test_provider_error_is_actionable_and_redacted() -> None:
+    from atlas.llm.client import ProviderError
+
+    key = "private-key-for-test"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            429,
+            headers={"retry-after": "3"},
+            json={
+                "error": {
+                    "code": "rate_limit_exceeded",
+                    "message": "Rate limit reached " + key,
+                    "failed_generation": key,
+                }
+            },
+        )
+
+    cfg = Settings(_env_file=None, llm_api_key=key)
+    provider = HTTPProvider(cfg, httpx.Client(transport=httpx.MockTransport(handler)))
+    with pytest.raises(ProviderError) as caught:
+        provider.complete("system", "{}", {})
+    assert caught.value.status == 429 and caught.value.retry_after == 3
+    assert key not in str(caught.value)
+    assert "rate_limit_exceeded" in str(caught.value)
+
+
+def test_rate_limit_waits_then_recovers_without_replaying_forever(monkeypatch) -> None:
+    from atlas.llm.client import ProviderError
+
+    delays = []
+    monkeypatch.setattr("atlas.llm.client.time.sleep", delays.append)
+    fake = FakeLLM([ProviderError(429, "rate_limit_exceeded", "Slow down", 2), Hypotheses()])
+    llm = StructuredLLM(fake)
+    assert llm.ask("hypotheses", {}, Hypotheses).items == []
+    assert delays == [2.5] and llm.calls == 2
+    assert llm.events[0]["status"] == 429
+    exhausted = StructuredLLM(
+        FakeLLM([ProviderError(429, "rate_limit_exceeded", "Slow down", 1)] * 3)
+    )
+    with pytest.raises(ProviderError):
+        exhausted.ask("hypotheses", {}, Hypotheses)
+    assert exhausted.calls == 3
+
+
+def test_rate_limit_cannot_sleep_past_deadline(monkeypatch) -> None:
+    import time
+
+    from atlas.llm.client import ProviderError
+
+    monkeypatch.setattr("atlas.llm.client.time.sleep", lambda delay: pytest.fail("must not sleep"))
+    llm = StructuredLLM(FakeLLM([ProviderError(429, "", "Wait", 20)]))
+    llm.deadline = time.monotonic() + 5
+    with pytest.raises(LLMError, match="wait budget"):
+        llm.ask("hypotheses", {}, Hypotheses)
+
+
+def test_provider_json_rejection_gets_bounded_format_repair() -> None:
+    from atlas.llm.client import ProviderError
+
+    fake = FakeLLM([ProviderError(400, "json_validate_failed", "Bad JSON"), Hypotheses()])
+    assert StructuredLLM(fake).ask("hypotheses", {}, Hypotheses).items == []
+    assert fake.requests[1]["payload"]["validation_error"]

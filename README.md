@@ -197,3 +197,20 @@ git push -u origin main
 ```
 
 MIT licensed. External libraries and tools retain their own licenses; see [attribution](docs/attribution.md).
+
+### Groq rate limits
+
+If Groq returns HTTP 429, ATLAS now shows the provider's quota reason and waits for a
+short Retry-After hint, with at most two retries per structured request. Waits remain
+bounded by the review deadline; long quota resets require retrying later. For low-quota
+accounts, reduce the number of ranked risks, or allow more wall time without raising
+provider limits:
+
+```bash
+atlas review owner/repo 123 --max-hypotheses 2
+ATLAS_MAX_SECONDS=600 atlas review owner/repo 123
+```
+
+The first command reviews fewer risk items; the second permits longer bounded waits.
+Neither guarantees complete coverage or increases your Groq quota. HTTP 401/403, invalid
+models, quota exhaustion and malformed provider output now have distinct error details.

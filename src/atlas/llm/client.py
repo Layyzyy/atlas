@@ -1,5 +1,6 @@
 import json
 import math
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from atlas.config import Settings
+from atlas.trace import redact
 
 T = TypeVar("T", bound=BaseModel)
 SYSTEM = """You are ATLAS, a multi-language code reviewer. Return only JSON matching the supplied schema.
@@ -34,6 +36,16 @@ Do not write files outside the disposable sandbox. Do not access network or cred
 
 class LLMError(RuntimeError):
     pass
+
+
+class ProviderError(LLMError):
+    def __init__(
+        self, status: int, code: str, message: str, retry_after: float | None = None
+    ) -> None:
+        self.status, self.code, self.retry_after = status, code, retry_after
+        super().__init__(
+            f"LLM provider HTTP {status}" + (f" ({code})" if code else "") + f": {message}"
+        )
 
 
 @dataclass
@@ -105,6 +117,26 @@ class HTTPProvider:
             if not isinstance(output, str):
                 raise ValueError("Provider returned non-text content")
             return Reply(output, tokens, tokens > 0)
+        except httpx.HTTPStatusError as exc:
+            response = exc.response
+            code, message = "", "Request rejected; check provider configuration and quota."
+            try:
+                error_data = response.json().get("error", {})
+                if isinstance(error_data, dict):
+                    code = str(error_data.get("code") or error_data.get("type") or "")[:80]
+                    message = str(error_data.get("message") or message)[:800]
+            except (ValueError, AttributeError):
+                pass
+            retry_after: float | None
+            try:
+                retry_after = max(0.0, float(response.headers["retry-after"]))
+            except (KeyError, ValueError):
+                match = re.search(r"try again in ([0-9.]+)s", message, re.I)
+                retry_after = float(match.group(1)) if match else None
+            detail = redact(message, (key, cfg.github_token.get_secret_value()))
+            raise ProviderError(
+                response.status_code, redact(code, (key,)), detail, retry_after
+            ) from None
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
             # Do not include provider response bodies: they may contain credentials.
             raise LLMError(f"LLM request failed ({type(exc).__name__})") from None
@@ -170,6 +202,30 @@ class StructuredLLM:
                     self.tokens += estimate
                     self.measured = False
                     raise LLMError("LLM timed out") from exc
+                except ProviderError as exc:
+                    event.update(error=str(exc), status=exc.status, code=exc.code)
+                    if exc.status == 429 and attempt < 2:
+                        delay = max(1.0, exc.retry_after or 2 ** (attempt + 1)) + 0.5
+                        remaining = self.deadline - time.monotonic() if self.deadline else 120.0
+                        if delay > 60 or delay >= remaining:
+                            raise LLMError(
+                                str(exc)
+                                + " Retry exceeds the remaining wait budget; retry the review later."
+                            ) from None
+                        event["retry_after_seconds"] = delay
+                        time.sleep(delay)
+                        continue
+                    if (
+                        exc.status == 400
+                        and exc.code in {"json_validate_failed", "json_generation_failed"}
+                        and attempt < 2
+                    ):
+                        self.tokens += estimate
+                        self.measured = False
+                        error = "Provider rejected the generated JSON. Return only one valid JSON object matching the schema."
+                        event["validation_error"] = error
+                        continue
+                    raise
                 except LLMError:
                     event["error"] = "provider request failed"
                     self.tokens += estimate
