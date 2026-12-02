@@ -119,3 +119,27 @@ def _show_fix(directory: Path) -> None:
         if path.is_file():
             console.print(f"Patch artifact: {path}", markup=False)
             console.print(Syntax(path.read_text(), "diff"))
+
+
+@app.command()
+def dashboard(port: int = typer.Option(8501, min=1024, max=65535)) -> None:
+    """Launch the local Streamlit run and benchmark browser."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).parent / "dashboard" / "app.py"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "streamlit",
+            "run",
+            str(script),
+            "--server.address=127.0.0.1",
+            f"--server.port={port}",
+            "--browser.gatherUsageStats=false",
+            "--server.headless=true",
+        ],
+        check=False,
+    )
+    raise typer.Exit(result.returncode)
