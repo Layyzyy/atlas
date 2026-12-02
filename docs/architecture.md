@@ -1,6 +1,6 @@
 # Architecture
 
-ATLAS owns a review goal: find and report reproducible Python regressions within a finite budget. Its agents share validated data rather than mutable instructions. A model chooses investigation tools and proposes hypotheses/tests; deterministic policy decides what may execute and whether evidence qualifies.
+ATLAS owns a review goal: find and report reproducible code regressions within a finite budget. Its agents share validated data rather than mutable instructions. A model chooses investigation tools and proposes hypotheses/tests; deterministic policy decides what may execute and whether evidence qualifies.
 
 ```mermaid
 flowchart TD
@@ -44,7 +44,7 @@ flowchart TD
 
 `PullRequestContext` carries immutable revision SHAs, bounded source/diff context, metadata, linked issue and ranked `RiskItem`s. `ContextAgent` uses static `ast` parsing to identify functions, name-based callers and related test calls. Dynamic imports, monkeypatches and runtime dispatch are not resolved. Symlinks and unsupported archives are rejected instead of followed.
 
-`InvestigatorAgent` asks for an `InvestigationPlan` per risk. The output is validated against four tool names; command arguments are built from trusted constants. Results are cached by tool. Real stdout/stderr and related source/tests become data for the next model call, yielding `Hypothesis` objects. Only hypotheses attached to the current changed Python path survive the guard.
+`InvestigatorAgent` asks for an `InvestigationPlan` per risk. The output is validated against an explicit tool-name enum and a per-language allowlist; command arguments are built from trusted constants. Results are cached by tool. Real stdout/stderr and related source/tests become data for the next model call, yielding `Hypothesis` objects. Only hypotheses attached to the current changed source path survive the guard.
 
 `VerifierAgent` requests a `Reproduction`, performs static guard checks and runs it through `Executor`. An execution failure must be a pytest test failure, not collection/import/syntax/infrastructure error. The base run must succeed and a second fresh head container must fail with the same test failure signature. All observations are stored in `VerificationResult`. Models never produce the status field. An assertion may still embody a wrong business requirement, and arbitrary malicious code can try to forge test output; VERIFIED describes this protocol, not a universal truth.
 
@@ -52,7 +52,7 @@ flowchart TD
 
 `Reporter` shows VERIFIED, UNVERIFIED and REJECTED statuses distinctly. The GitHub client requires a DONE report and attaches only VERIFIED comments to valid RIGHT-side diff lines. Unanchorable verified findings retain evidence in the summary. A current-head check precedes the single COMMENT review write; there is still a small unavoidable race between that check and GitHub accepting the request. Posting is opt-in. There is no approval, push or merge endpoint.
 
-`Fixer` can replace one reviewed Python file on a disposable copy. It re-runs the suite and verified tests before saving a patch; failed validation saves a rejected patch. It never applies changes to the original checkout. `Streamlit` reads local reports and traces; it has no review execution or posting controls.
+`Fixer` can replace one reviewed source file on a disposable copy. It re-runs the suite and verified tests before saving a patch; failed validation saves a rejected patch. It never applies changes to the original checkout. `Streamlit` reads local reports and traces; it has no review execution or posting controls.
 
 ## Trust model
 
@@ -63,3 +63,13 @@ Provider API keys and GitHub tokens remain on the host, and credential values/co
 ## Trace and recovery
 
 Every state transition, model attempt, sandbox call/result, verification decision, deduplication and fix validation is recorded in JSONL. This is a structured decision log, not hidden model reasoning. Invalid JSON receives its Pydantic error with two retries; invalid reproduction execution receives concrete output with one repair retry (two total attempts). Authentication/rate limits and missing infrastructure fail explicitly. Terminal reports persist partial progress for inspection. GitHub writes are not retried, avoiding accidental duplicate comments.
+
+## Multi-language extension
+
+Source detection now includes all changed UTF-8 text, with extension-labelled risks,
+per-file diffs and coverage warnings. The AST caller map remains specific to Python.
+Non-Python risks select guarded `source-audit` and applicable `syntax` tools in the
+expanded trusted image. Reproduction remains a Python pytest driver which invokes native
+compilers/interpreters inside Docker; base/head/repeat evidence decides status exactly as
+before. See [multi_language.md](multi_language.md) for runtimes, adapters, dependencies,
+format checks and verification limits. A no-op run now states that no review occurred.

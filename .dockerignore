@@ -1,2 +1,7 @@
 **
 !Dockerfile.sandbox
+!src/
+!src/atlas/
+!src/atlas/sandbox/
+!src/atlas/sandbox/checks.py
+!src/atlas/sandbox/check_typescript.cjs

@@ -2,7 +2,7 @@
 
 **A reviewer that only comments on things it has proven — with bounded, recorded execution evidence.**
 
-ATLAS investigates Python changes, selects tools, forms hypotheses, generates reproducing tests, and checks them in Docker. A finding becomes **VERIFIED** only when the same test passes on the base revision and fails on the head twice in fresh containers. Model text cannot assign that status.
+ATLAS investigates source changes across languages, selects tools, forms hypotheses, generates reproducing tests, and checks them in Docker. A finding becomes **VERIFIED** only when the same test passes on the base revision and fails on the head twice in fresh containers. Model text cannot assign that status.
 
 This is an Agentic AI course project. Its state machine, tool decisions, observations, bounded repair attempts and evidence are inspectable. Experimental verification is narrower than a mathematical proof: an incorrect test can encode an incorrect requirement. See [limitations](docs/ethics_and_limitations.md).
 
@@ -11,7 +11,7 @@ This is an Agentic AI course project. Its state machine, tool decisions, observa
 - Python **3.11–3.13** (3.11 recommended), Git, and a running Docker Engine or Docker Desktop.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) for the locked setup below. Alternatively, use `python -m venv .venv` and `python -m pip install -e '.[dev]'`; this alternative resolves current compatible dependencies instead of the lock.
 - Internet access for dependency installation and the initial sandbox build. Offline tests and the demo review need no model key. Reviewed code never receives network access.
-- About 1 GB free space for the Python environment and sandbox image. Each container is limited to 1 CPU, 512 MiB RAM and 192 MiB combined tmpfs space.
+- Several GB free space for the Python environment and multi-language sandbox image. Each container is limited to 1 CPU, 512 MiB RAM and 384 MiB combined tmpfs space (within the same RAM limit).
 
 ## Setup and first verified review
 
@@ -50,6 +50,19 @@ Head returns `[]`, yielding `AssertionError`; base returns `[0]`. The evidence i
 
 The default `demo` provider is a **curated fixture oracle for this sample**, not an LLM or a general-purpose reviewer. It recognizes authored defect signatures and supplies authored tests. Select a real provider to review other repositories. Demo benchmark scores are pipeline smoke measurements, never model-quality claims.
 
+## Language coverage
+
+ATLAS investigates UTF-8 source/configuration files across languages. Native sandbox runtimes
+include Python, JavaScript/TypeScript, C/C++, Go, Rust, Java, Ruby, PHP, Bash, Lua, Perl and
+SQLite. Other languages use generic text investigation; native verification requires the
+right runtime and dependencies in a trusted custom image. TypeScript checks include TSX/JSX
+syntax transpilation. Prisma and non-SQLite SQL receive source investigation, not a claim
+that their database/runtime was executed. Run `atlas languages` for the runtime table.
+
+Rebuild `Dockerfile.sandbox` after upgrading from the Python-only image. See
+[multi-language usage and limits](docs/multi_language.md). Reports now show language coverage,
+skipped files and budget/truncation warnings. Empty coverage is explicitly reported.
+
 ## Commands
 
 ```bash
@@ -63,7 +76,7 @@ atlas trace RUN_ID
 atlas dashboard                                 # http://127.0.0.1:8501
 ```
 
-Review commands exit nonzero on aborted/failed runs. A completed review with findings exits zero; ATLAS is a reviewer rather than a CI quality gate. `--dry-run` is explicit but also the default. `--fix` proposes a repair to the highest-ranked verified Python finding on a disposable copy, checks the existing suite and all verified reproducers, and prints `fix.patch` or `fix-rejected.patch`. It never changes the reviewed working tree. No push or merge operation is implemented; applying or publishing a patch is a separate human action.
+Review commands exit nonzero on aborted/failed runs. A completed review with findings exits zero; ATLAS is a reviewer rather than a CI quality gate. `--dry-run` is explicit but also the default. `--fix` proposes a repair to the highest-ranked verified source finding on a disposable copy, checks the existing pytest suite for Python (syntax/inventory for other languages) and all verified reproducers, and prints `fix.patch` or `fix-rejected.patch`. It never changes the reviewed working tree. No push or merge operation is implemented; applying or publishing a patch is a separate human action.
 
 ## Configuration
 
@@ -118,9 +131,9 @@ For GitHub, configure an allowlisted repository and a fine-grained token with re
 - The investigator selects from `ruff`, `mypy`, `bandit`, and `pytest`; outputs from real execution inform subsequent hypotheses. Repeated tool selections are cached per run.
 - The verifier permits at most two reproduction attempts. Syntax, collection/import, infrastructure and unstable failures cannot become VERIFIED. A passing head test rejects the hypothesis; a test failing on base cannot establish a new regression.
 - Docker uses `--network none`, a read-only repository mount and root filesystem, tmpfs work space, non-root UID 10001, dropped capabilities, no-new-privileges, PID/CPU/RAM limits, capped output and timeouts. A unique container name enables cleanup even if the Docker CLI times out.
-- All linters/scanners/tests run inside Docker because even tools can load repository configuration or plugins. No reviewed code runs on the host. Git object reads and AST parsing are static host operations; hooks, external diffs, textconv and fsmonitor are disabled for reads.
+- All linters/scanners/compilers/interpreters/tests run inside Docker because even tools can load repository configuration or plugins. No reviewed code runs on the host. Git object reads and AST parsing are static host operations; hooks, external diffs, textconv and fsmonitor are disabled for reads.
 - Docker unavailability aborts the run. There is no host execution fallback. The image is built explicitly before review; ATLAS does not install untrusted repository dependencies.
-- Archives reject traversal, links and special files; snapshots are capped at 32 MiB, 3,000 entries and 2 MiB per file. `.env`, `.pem` and `.key` files are omitted. AST context is limited to 200 Python files / 200,000 total characters; large/incomplete context is labelled.
+- Archives reject traversal, links and special files; snapshots are capped at 32 MiB, 3,000 entries and 2 MiB per file. `.env`, `.pem` and `.key` files are omitted. Static context is limited to 200 source files / 200,000 total characters; large/incomplete context is labelled.
 - Run directories contain `trace.jsonl`, `report.json`, `report.md`, optional `github-review.json` and fix artifacts. JSON events record decisions and execution evidence, not private model chain-of-thought. Configured credentials and common secret patterns are redacted before JSON encoding. Arbitrary unknown secrets cannot be perfectly detected; inspect artifacts before sharing them.
 
 ## Tests and evaluation
@@ -138,7 +151,7 @@ Offline tests cover agents, transition guards, deduplication, budgets, retry fee
 
 The benchmark contains **16 independent seeded defects and four clean controls**. Each case has a mutation description, expected finding and actual diff. The driver creates separate repositories, runs both pipelines with the same provider/model, then writes [measured Markdown](docs/evaluation.md), [per-case CSV](docs/evaluation.csv) and [aggregate JSON](docs/evaluation-summary.json). It never posts to GitHub. Add `--limit N` for a labelled subset run; outputs are overwritten, so preserve previous CSVs if needed.
 
-**No real model was evaluated in the committed results.** The measured demo oracle knows the corpus. Its numbers establish that the execution/scoring pipeline works, not that the agent generalizes or beats a baseline. Real-model evaluation remains an explicit next experiment requiring a configured provider. See the report for formulas, matching rules, token estimates and limitations.
+**No real model was evaluated in the committed Python fixture benchmark results.** The measured demo oracle knows the corpus. Its numbers establish that the execution/scoring pipeline works, not that the agent generalizes or beats a baseline. Real-model evaluation remains an explicit next experiment requiring a configured provider. See the report for formulas, matching rules, token estimates and limitations.
 
 ## Project map
 

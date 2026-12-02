@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RULES = {
     "provider or GitHub credential": re.compile(
-        rb"(?:sk-ant-|sk-|gh[pousr]_|github_pat_)[A-Za-z0-9_\-]{20,}"
+        rb"(?:sk-ant-|sk-|gsk_|gh[pousr]_|github_pat_)[A-Za-z0-9_\-]{20,}"
     ),
     "AWS access key": re.compile(rb"AKIA[A-Z0-9]{16}"),
     "private key block": re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),

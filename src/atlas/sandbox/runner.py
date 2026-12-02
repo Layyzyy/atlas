@@ -16,8 +16,9 @@ import json, os, pathlib, shutil, subprocess, sys
 data = json.load(sys.stdin)
 shutil.copytree('/repo', '/work/repo', symlinks=False)
 os.chdir('/work/repo')
+pathlib.Path('/work/tmp').mkdir(exist_ok=True)
 os.environ.update(HOME='/tmp', PYTHONPATH='/work/repo:/work/repo/src',
-                  PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', PYTHONDONTWRITEBYTECODE='1')
+                  PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', PYTHONDONTWRITEBYTECODE='1', TMPDIR='/work/tmp')
 if data.get('test_code') is not None:
     pathlib.Path('/work/test_atlas_repro.py').write_text(data['test_code'])
 result = subprocess.run(data['command'], check=False)
@@ -54,7 +55,7 @@ class DockerSandbox:
     def __init__(self, image: str = "atlas-sandbox:0.1") -> None:
         self.image = image
 
-    def preflight(self) -> None:
+    def preflight(self, *, require_multilang: bool = False) -> None:
         if not shutil.which("docker"):
             raise SandboxError("Docker is unavailable; refusing host execution")
         for command in (
@@ -69,6 +70,27 @@ class DockerSandbox:
                 raise SandboxError(
                     f"Docker daemon/image unavailable ({self.image}). "
                     "Build Dockerfile.sandbox; host execution is forbidden"
+                )
+
+        if require_multilang:
+            result = subprocess.run(
+                [
+                    "docker",
+                    "image",
+                    "inspect",
+                    "--format",
+                    '{{ index .Config.Labels "atlas.multilang" }}',
+                    self.image,
+                ],
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+            if result.returncode or result.stdout.strip() != b"1":
+                raise SandboxError(
+                    "Multi-language sandbox image is outdated. Rebuild: docker build -f Dockerfile.sandbox -t "
+                    + self.image
+                    + " ."
                 )
 
     def command(self, repo: Path, name: str) -> list[str]:
@@ -102,9 +124,9 @@ class DockerSandbox:
             "--ulimit",
             "nofile=256:256",
             "--tmpfs",
-            "/work:rw,nosuid,nodev,size=128m,mode=1777",
+            "/work:rw,exec,nosuid,nodev,size=128m,mode=1777",
             "--tmpfs",
-            "/tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777",
+            "/tmp:rw,nosuid,nodev,noexec,size=256m,mode=1777",
             "--mount",
             f"type=bind,source={path},target=/repo,readonly",
             "--workdir",

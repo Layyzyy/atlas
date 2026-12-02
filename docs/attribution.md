@@ -97,3 +97,16 @@ This inventory covers every external Python package in `uv.lock` (including dire
 | [websockets](https://pypi.org/project/websockets/) | 17.4 | BSD-3-Clause |
 
 ATLAS itself is MIT licensed. `uv.lock` records package hashes and download origins. Consult upstream notices before redistributing; this inventory is attribution and does not replace those notices.
+
+## Additional sandbox runtimes
+
+The multi-language image also uses [Node.js](https://nodejs.org/) (MIT plus bundled notices),
+[TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0), [GCC](https://gcc.gnu.org/)
+(GPL with applicable runtime exceptions), [Go](https://go.dev/) (BSD-3-Clause),
+[Rust/rustfmt](https://www.rust-lang.org/) (MIT or Apache-2.0),
+[OpenJDK](https://openjdk.org/) (GPL-2.0 with Classpath Exception),
+[Ruby](https://www.ruby-lang.org/) (Ruby license or BSD-2-Clause),
+[PHP](https://www.php.net/) (PHP License), [Bash](https://www.gnu.org/software/bash/) (GPL-3.0),
+[Lua](https://www.lua.org/) (MIT), [Perl](https://www.perl.org/) (Artistic or GPL), and
+[SQLite](https://sqlite.org/) (public domain). Debian packages and libraries retain their
+notices under `/usr/share/doc` in the image. No vendored runtime source is committed.

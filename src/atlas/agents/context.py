@@ -10,6 +10,7 @@ import threading
 from pathlib import Path, PurePosixPath
 
 from atlas.config import Settings
+from atlas.languages import RUNTIMES, excluded_reason, language_for
 from atlas.models import PullRequestContext, RiskItem
 
 MAX_ARCHIVE = 32 * 1024 * 1024
@@ -102,7 +103,10 @@ def extract_archive(data: bytes, destination: Path, *, strip_root: bool = False)
             if member.issym() or member.islnk() or not (member.isfile() or member.isdir()):
                 raise ValueError("Symlinks, hardlinks and special files are not supported")
             # Do not expose checked-in credential files to tools or providers.
-            if path.name == ".env" or path.suffix in {".pem", ".key"}:
+            if (path.name.startswith(".env") and path.name != ".env.example") or path.suffix in {
+                ".pem",
+                ".key",
+            }:
                 continue
             total += member.size
             if total > MAX_ARCHIVE or member.size > 2 * 1024 * 1024:
@@ -179,30 +183,126 @@ class ContextAgent:
         linked_issue: str = "",
         number: int | None = None,
     ) -> PullRequestContext:
+        full_diff = diff
         truncated = len(diff) > self.config.max_diff_chars
+        lines = changed_lines(full_diff)
         diff = diff[: self.config.max_diff_chars]
-        lines = changed_lines(diff)
         sources: dict[str, str] = {}
         trees: dict[str, ast.Module] = {}
-        files = sorted(head.rglob("*.py"))
-        truncated = truncated or len(files) > 200
-        for file in files[:200]:
+        skipped: dict[str, str] = {}
+        file_diffs: dict[str, str] = {}
+        warnings: list[str] = []
+        # Parse every hunk before truncating. Later files must never disappear from coverage.
+        for block in re.split(r"(?=^diff --git )", full_diff, flags=re.M):
+            paths = list(changed_lines(block))
+            if paths:
+                path = paths[-1]
+                if sum(map(len, file_diffs.values())) + min(len(block), 12000) <= 200000:
+                    file_diffs[path] = block[:12000]
+                else:
+                    truncated = True
+        # Changed text first, then related Python files and manifests within a shared cap.
+        related = [
+            p.relative_to(head).as_posix()
+            for p in sorted(head.rglob("*"))
+            if p.is_file()
+            and (
+                p.suffix == ".py"
+                or p.name
+                in {
+                    "package.json",
+                    "tsconfig.json",
+                    "go.mod",
+                    "Cargo.toml",
+                    "pom.xml",
+                    "composer.json",
+                }
+            )
+        ]
+        candidates = list(dict.fromkeys([*lines, *related]))
+        candidates.sort(
+            key=lambda path: (
+                path not in lines,
+                language_for(path) in {"markdown", "text"},
+                not any(word in path.lower() for word in ["auth", "security", "migration"]),
+                path,
+            )
+        )
+        total = 0
+        for path in candidates:
+            reason = excluded_reason(path)
+            if reason:
+                if path in lines:
+                    skipped[path] = reason
+                continue
+            relative = safe_path(path)
+            file = head.joinpath(*relative.parts)
+            if not file.is_file():
+                file = base.joinpath(*relative.parts)
+            if not file.is_file():
+                skipped[path] = "No regular text file in either revision"
+                continue
             if file.stat().st_size > self.config.max_file_bytes:
+                skipped[path] = "File exceeds static context byte limit"
                 truncated = True
                 continue
-            path = file.relative_to(head).as_posix()
-            source = file.read_text(errors="replace")
-            if len("".join(sources.values())) + len(source) > 200000:
-                truncated = True
-                break
-            sources[path] = source
+            data = file.read_bytes()
             try:
-                trees[path] = ast.parse(source)
-            except (SyntaxError, ValueError, RecursionError):
+                if b"\x00" in data:
+                    raise UnicodeError("binary")
+                source = data.decode("utf-8")
+            except UnicodeError:
+                skipped[path] = "Binary or non-UTF-8 file"
                 continue
+            if language_for(path) != "python" and len(source) > 16000:
+                rows = source.splitlines()
+                selected = set(range(min(20, len(rows))))
+                for number in lines.get(path, [])[:200]:
+                    selected.update(range(max(0, number - 12), min(len(rows), number + 12)))
+                parts: list[str] = []
+                used = 0
+                for index in sorted(selected):
+                    row = f"{index + 1}: {rows[index]}"
+                    if used + len(row) > 16000:
+                        break
+                    parts.append(row)
+                    used += len(row) + 1
+                source = "[Line-numbered excerpts; source is incomplete]\n" + "\n".join(parts)
+                truncated = True
+            if len(sources) >= 200 or total + len(source) > 200000:
+                skipped[path] = "Shared context budget exhausted"
+                truncated = True
+                continue
+            total += len(source)
+            sources[path] = source
+            if language_for(path) == "python":
+                try:
+                    trees[path] = ast.parse(source)
+                except (SyntaxError, ValueError, RecursionError):
+                    continue
+        languages: dict[str, int] = {}
         risks: list[RiskItem] = []
         for path, numbers in lines.items():
-            if not path.endswith(".py"):
+            if path not in sources or path in skipped:
+                continue
+            language = language_for(path)
+            languages[language] = languages.get(language, 0) + 1
+            if language != "python":
+                source = sources[path]
+                score = 2 if language in {"markdown", "text"} else 6
+                score += 3 * any(
+                    word in (path + source).lower()
+                    for word in ["auth", "password", "execute(", "token", "migration"]
+                )
+                risks.append(
+                    RiskItem(
+                        path=path,
+                        line=min(numbers or [1]),
+                        language=language,
+                        score=min(score, 10),
+                        reason=f"Changed {language} source; language-neutral investigation",
+                    )
+                )
                 continue
             tree = trees.get(path)
             nodes = (
@@ -262,15 +362,41 @@ class ContextAgent:
                         reason="Changed function or deleted/module-level Python code",
                     )
                 )
+        if truncated:
+            warnings.append(
+                "Context truncated: all changed paths were detected, but source/diff coverage is bounded."
+            )
+        generic = sorted(language for language in languages if language not in RUNTIMES)
+        if generic:
+            warnings.append(
+                "Generic text investigation only (no bundled native runtime): " + ", ".join(generic)
+            )
+        if not risks:
+            warnings.append(
+                "No reviewable text changes found; no tools or model review were performed."
+            )
+        elif len(risks) > self.config.max_hypotheses:
+            warnings.append(
+                f"Risk budget: investigating at most {self.config.max_hypotheses} of {len(risks)} ranked risk items."
+            )
+        if len(risks) > 50:
+            warnings.append("Risk map capped at 50 items; remaining risks omitted.")
         return PullRequestContext(
             repository=repository,
             base_sha=base_sha,
             head_sha=head_sha,
             diff=diff,
-            risks=sorted(risks, key=lambda r: -r.score)[:50],
+            risks=sorted(
+                risks,
+                key=lambda r: (-r.score, r.language not in RUNTIMES or r.language == "sql", r.path),
+            )[:50],
             sources=sources,
             truncated=truncated,
             changed_lines=lines,
+            languages=languages,
+            skipped_files=skipped,
+            file_diffs=file_diffs,
+            coverage_warnings=warnings,
             title=title,
             body=body,
             linked_issue=linked_issue,

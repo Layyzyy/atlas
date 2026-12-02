@@ -5,7 +5,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-app = typer.Typer(no_args_is_help=True, help="ATLAS — verification-first Python review")
+app = typer.Typer(no_args_is_help=True, help="ATLAS — verification-first multi-language review")
 console = Console()
 
 
@@ -73,7 +73,7 @@ def review(
     max_hypotheses: int | None = typer.Option(None, min=1, max=30),
     model: str | None = None,
 ) -> None:
-    """Review an allowlisted GitHub PR. Posting requires --post."""
+    """Review an allowlisted multi-language GitHub PR. Posting requires --post."""
     from atlas.config import Settings
     from atlas.github import GitHubClient, GitHubError
     from atlas.models import State
@@ -161,3 +161,22 @@ def benchmark(
     console.print("Measured results written to docs/evaluation.md and docs/evaluation.csv")
     if any(row["state"] != "DONE" for row in rows):
         raise typer.Exit(1)
+
+
+@app.command()
+def languages() -> None:
+    """Show bundled runtime coverage; all UTF-8 source languages get text investigation."""
+    from rich.table import Table
+
+    from atlas.languages import RUNTIMES
+
+    table = Table(title="ATLAS language execution coverage")
+    table.add_column("Language")
+    table.add_column("Bundled runtime")
+    for language, runtime in sorted(RUNTIMES.items()):
+        table.add_row(language, runtime)
+    console.print(table)
+    console.print(
+        "Other UTF-8 source/config languages: generic text/format investigation. Native execution needs a trusted custom image. All reproducers use a pytest driver inside Docker.",
+        markup=False,
+    )

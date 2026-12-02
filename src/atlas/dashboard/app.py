@@ -49,6 +49,12 @@ def main() -> None:
         st.caption(
             f"{report.context.repository} · {report.context.base_sha[:8]} → {report.context.head_sha[:8]}"
         )
+        st.caption("Languages: " + ", ".join(sorted(report.context.languages)))
+        for warning in report.context.coverage_warnings:
+            st.warning(warning)
+        if report.context.skipped_files:
+            with st.expander("Skipped files and coverage limits"):
+                st.json(report.context.skipped_files)
         if report.context.truncated:
             st.warning("Context was truncated. Coverage is incomplete.")
     if report.error:

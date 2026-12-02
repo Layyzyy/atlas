@@ -45,6 +45,28 @@ def markdown_report(report: RunReport) -> str:
         rows.append(
             "DEMO: deterministic fixture provider; no real model was used. Token counts are estimates."
         )
+    if report.context:
+        rows.append(
+            "Detected languages: "
+            + (
+                ", ".join(
+                    f"{language} ({count})"
+                    for language, count in sorted(report.context.languages.items())
+                )
+                or "none"
+            )
+        )
+        rows.extend(
+            "Coverage: " + safe_text(warning) for warning in report.context.coverage_warnings
+        )
+        if report.context.skipped_files:
+            rows.append(
+                "Skipped files: "
+                + "; ".join(
+                    safe_text(path + ": " + reason)
+                    for path, reason in report.context.skipped_files.items()
+                )
+            )
     if report.context and report.context.truncated:
         rows.append("Context was truncated; this review has incomplete coverage.")
     if report.error:
@@ -80,6 +102,22 @@ def print_report(report: RunReport, console: Console) -> None:
         f"{report.tool_calls} tool calls; {report.tokens} tokens; {report.duration:.2f}s",
         markup=False,
     )
+    if report.context:
+        console.print(
+            "Languages: " + (", ".join(sorted(report.context.languages)) or "none"), markup=False
+        )
+        for warning in report.context.coverage_warnings:
+            console.print(Text(warning, style="yellow"))
+        if report.context.skipped_files:
+            console.print(
+                f"{len(report.context.skipped_files)} files skipped; see report for reasons.",
+                markup=False,
+            )
+        if not report.findings and report.context.risks:
+            console.print(
+                "No findings established within the reviewed context and budget; this is not a clean bill of health.",
+                markup=False,
+            )
     if report.provider == "demo":
         console.print("DEMO provider: deterministic fixtures, no real model.", markup=False)
     if report.error:

@@ -16,7 +16,7 @@ PR text and model responses are untrusted data. Prompt delimiters alone do not p
 
 ## Coverage and fairness
 
-The AST graph is name-based and incomplete for dynamic Python. Context caps, optional/missing dependencies, no-network execution and the fixed sandbox image can miss defects or make tests unverifiable. The project does not install arbitrary dependencies, resolve every build system, execute every Python version, or handle every Unicode/quoted Git filename. Binary and non-Python changes receive no semantic review. Existing flaky tests can affect investigation; repeated head testing only reduces, rather than eliminates, flakiness.
+The AST graph is name-based and incomplete for dynamic Python. Context caps, optional/missing dependencies, no-network execution and the fixed sandbox image can miss defects or make tests unverifiable. The project does not install arbitrary dependencies, resolve every build system, execute every Python version, or handle every Unicode/quoted Git filename. Binary changes are skipped. Text source languages receive investigation, but native execution depends on the bundled runtime/dependencies; see [multi-language coverage](multi_language.md). Existing flaky tests can affect investigation; repeated head testing only reduces, rather than eliminates, flakiness.
 
 The corpus is a small synthetic collection. The default demo provider is an authored oracle with direct knowledge of its cases. Its precision/recall are not an assessment of real AI quality. No real model was run for the committed evaluation. A credible quality claim needs a held-out corpus, multiple repetitions, blind human adjudication, cost/error analysis and disclosure of provider/model versions.
 

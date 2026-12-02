@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "atlas-review"
 version = "0.1.0"
-description = "Verification-first agentic Python pull request review"
+description = "Verification-first agentic multi-language pull request review"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

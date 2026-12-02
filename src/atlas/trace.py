@@ -9,7 +9,7 @@ from typing import Any
 from atlas.models import RunTrace, State
 
 _PATTERNS = [
-    re.compile(r"(?:sk-ant-|sk-|gh[pousr]_|github_pat_)[A-Za-z0-9_\-]{8,}"),
+    re.compile(r"(?:sk-ant-|sk-|gsk_|gh[pousr]_|github_pat_)[A-Za-z0-9_\-]{8,}"),
     re.compile(r"AKIA[A-Z0-9]{16}"),
     re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]{8,}"),
     re.compile(r"""(?i)((?:api[_-]?key|password|token|secret)["']?\s*[:=]\s*["'])[^"'\r\n]+"""),

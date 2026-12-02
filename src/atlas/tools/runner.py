@@ -4,10 +4,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from atlas.agents.context import safe_path
 from atlas.models import ToolResult
 from atlas.sandbox import Executor
 
 COMMANDS: dict[str, list[str]] = {
+    "source-audit": ["python", "-I", "/opt/atlas/checks.py", "inventory"],
+    "syntax": ["python", "-I", "/opt/atlas/checks.py", "syntax"],
     "ruff": ["ruff", "check", "--isolated", "--output-format", "json", "."],
     "mypy": [
         "mypy",
@@ -38,12 +41,18 @@ class ToolRunner:
         self.executor = executor
         self.timeout = timeout
 
-    def run(self, tool: str, repo: Path) -> ToolResult:
+    def run(self, tool: str, repo: Path, *, path: str | None = None) -> ToolResult:
         if tool not in COMMANDS:
             raise ValueError(f"Tool {tool!r} is not allowed")
-        result = self.executor.execute(repo, list(COMMANDS[tool]), timeout=self.timeout)
+        command = list(COMMANDS[tool])
+        if tool == "syntax":
+            if path is None:
+                raise ValueError("A repository-relative syntax target is required")
+            safe_path(path)
+            command.extend(["--", "./" + path])
+        result = self.executor.execute(repo, command, timeout=self.timeout)
         diagnostics: list[dict[str, Any]] = []
-        if tool in {"ruff", "bandit"} and not result.timed_out:
+        if tool in {"ruff", "bandit", "source-audit", "syntax"} and not result.timed_out:
             try:
                 parsed = json.loads(result.stdout)
                 entries = parsed.get("results", []) if isinstance(parsed, dict) else parsed

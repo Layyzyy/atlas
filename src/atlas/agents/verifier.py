@@ -4,6 +4,7 @@ import ast
 import re
 from pathlib import Path
 
+from atlas.languages import RUNTIMES, language_for
 from atlas.llm import StructuredLLM
 from atlas.models import (
     Hypothesis,
@@ -91,8 +92,14 @@ class VerifierAgent:
                 "reproduce",
                 {
                     "hypothesis": hypothesis.model_dump(),
+                    "source_language": language_for(hypothesis.path),
+                    "runtime": RUNTIMES.get(
+                        language_for(hypothesis.path),
+                        "No bundled runtime; generic text contract only",
+                    ),
+                    "harness": "Python pytest driver; invoke native language code with subprocess inside Docker. Assert runtime availability separately and do not mistake missing dependencies for defects.",
                     "source": context.sources.get(hypothesis.path, "")[:20000],
-                    "diff": context.diff[:16000],
+                    "diff": context.file_diffs.get(hypothesis.path, context.diff)[:16000],
                     "previous_execution_error": feedback,
                     "instruction": "Assert correct behavior. The same test must pass on base and fail on head.",
                 },

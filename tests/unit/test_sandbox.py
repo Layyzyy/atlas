@@ -20,6 +20,8 @@ def test_limits_and_readonly_mount(tmp_path: Path) -> None:
     ]:
         assert value in cmd
     assert any("target=/repo,readonly" in arg for arg in cmd)
+    assert any(arg.startswith("/work:rw,exec,") for arg in cmd)
+    assert any(arg.startswith("/tmp:") and "noexec" in arg for arg in cmd)
     assert not any("docker.sock" in arg for arg in cmd)
 
 

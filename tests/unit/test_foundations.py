@@ -48,3 +48,10 @@ def test_redaction_preserves_nested_json_and_known_credentials(tmp_path: Path) -
     assert "opaque-credential-123" not in str(event)
     writer.save("report.json", json.dumps({"text": 'password="another-value"'}))
     assert "another-value" not in json.loads((tmp_path / "report.json").read_text())["text"]
+
+
+def test_groq_key_pattern_is_redacted() -> None:
+    from atlas.trace import redact
+
+    key = "gsk_" + "a" * 32
+    assert key not in redact("credential: " + key)

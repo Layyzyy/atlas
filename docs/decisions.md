@@ -68,3 +68,20 @@
 - The package distribution is `atlas-review`, import name `atlas`, command `atlas`. Corpus
   entry points expect an editable install from a clone; a wheel alone does not bundle the
   top-level benchmark/docs. CI and README use the source repository.
+
+## Multi-language extension
+
+- All changed UTF-8 source/configuration paths can enter investigation, including unknown
+  extensions; native execution depends on the trusted image's runtime and dependencies.
+- Per-language guards restrict tool choices to Python tools or source-audit / syntax.
+  Generic checks are trusted image scripts. Model output never supplies a host command.
+- Reproducers remain Python pytest drivers which invoke native code inside Docker. The
+  three-execution differential protocol and VERIFIED-only posting policy are unchanged.
+- Full diff paths are parsed before truncation. Bounded per-file hunks and source excerpts
+  reduce loss of later files. Reports explicitly state skipped paths and partial coverage.
+- The expanded image includes Node 22 and TypeScript 5.9.3 plus Debian compilers/runtimes.
+  Existing configured image tag is retained and rebuilt locally. No .env credentials or
+  allowlists are modified, and no remote writes or PR comments are performed by the upgrade.
+- Existing evaluation/sample-run files modified before this task are preserved and not
+  included in the extension commit. Multi-language integration tests are separate from
+  the existing Python-only demo benchmark. See multi_language.md for precise limitations.

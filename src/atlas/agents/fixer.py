@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from atlas.agents.context import safe_path
+from atlas.languages import allowed_tools, language_for
 from atlas.llm import StructuredLLM
 from atlas.models import PatchProposal, RunReport, State, Status
 from atlas.sandbox import Executor
@@ -27,15 +28,18 @@ class Fixer:
             return
         finding = verified[0]
         source_path = head / finding.hypothesis.path
+        if not source_path.is_file():
+            self.trace.emit(State.FIX, "fix_rejected", reason="Deleted files require manual repair")
+            return
         proposal = self.llm.ask(
             "fix",
             {"finding": finding.model_dump(), "source": source_path.read_text()[:30000]},
             PatchProposal,
         )
         path = safe_path(proposal.path)
-        if proposal.path != finding.hypothesis.path or path.suffix != ".py":
+        if proposal.path != finding.hypothesis.path:
             self.trace.emit(
-                State.FIX, "fix_rejected", reason="Patch must modify the verified Python file only"
+                State.FIX, "fix_rejected", reason="Patch must modify the verified source file only"
             )
             return
         original = source_path.read_text()
@@ -54,8 +58,13 @@ class Fixer:
             if not target.is_file() or target.is_symlink():
                 raise ValueError("Patch target is not a regular reviewed file")
             target.write_text(proposal.replacement)
-            suite = ToolRunner(self.executor).run("pytest", copy)
-            results = [suite]
+            runner = ToolRunner(self.executor)
+            language = language_for(proposal.path)
+            if language == "python":
+                checks = ["pytest"]
+            else:
+                checks = allowed_tools(language)
+            results = [runner.run(tool, copy, path=proposal.path) for tool in checks]
             for item in verified:
                 result = self.executor.execute(
                     copy, list(REPRO_COMMAND), test_code=item.verification.test_code
@@ -71,4 +80,7 @@ class Fixer:
                 executions=[result.model_dump() for result in results],
                 explanation=proposal.explanation,
                 approval="Artifact only; no remote mutation or working-tree application",
+                validation_scope="Existing pytest suite + reproducers"
+                if language == "python"
+                else "Native syntax/inventory + verified reproducers; native project suite not automatically installed or run",
             )

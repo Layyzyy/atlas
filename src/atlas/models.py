@@ -36,7 +36,8 @@ class RiskItem(Model):
     score: int = Field(default=1, ge=0, le=10)
     callers: list[str] = Field(default_factory=list)
     tests: list[str] = Field(default_factory=list)
-    reason: str = "Changed Python code"
+    reason: str = "Changed source code"
+    language: str = "python"
 
 
 class PullRequestContext(Model):
@@ -52,6 +53,10 @@ class PullRequestContext(Model):
     sources: dict[str, str] = Field(default_factory=dict)
     truncated: bool = False
     changed_lines: dict[str, list[int]] = Field(default_factory=dict)
+    languages: dict[str, int] = Field(default_factory=dict)
+    skipped_files: dict[str, str] = Field(default_factory=dict)
+    file_diffs: dict[str, str] = Field(default_factory=dict)
+    coverage_warnings: list[str] = Field(default_factory=list)
 
 
 class ToolResult(Model):
@@ -81,7 +86,9 @@ class Hypotheses(Model):
 
 
 class InvestigationPlan(Model):
-    tools: list[Literal["ruff", "mypy", "bandit", "pytest"]] = Field(max_length=4)
+    tools: list[Literal["ruff", "mypy", "bandit", "pytest", "source-audit", "syntax"]] = Field(
+        max_length=4
+    )
     reason: str = Field(max_length=1000)
 
 

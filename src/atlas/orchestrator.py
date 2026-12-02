@@ -154,7 +154,9 @@ class Orchestrator:
                 )
                 self.budget.check()
                 if isinstance(self.sandbox, DockerSandbox):
-                    self.sandbox.preflight()
+                    self.sandbox.preflight(
+                        require_multilang=any(risk.language != "python" for risk in context.risks)
+                    )
                 self.llm = self.llm or create_llm(self.config)
                 self.llm.deadline = self.started + self.config.max_seconds
                 self.llm.on_event = self.record_llm
