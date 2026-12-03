@@ -5,6 +5,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -43,6 +44,12 @@ class ProviderError(LLMError):
         self, status: int, code: str, message: str, retry_after: float | None = None
     ) -> None:
         self.status, self.code, self.retry_after = status, code, retry_after
+        match = re.search(r"output tokens per minute.*?Limit\s+([\d,]+)", message, re.I)
+        self.output_quota_limit = int(match.group(1).replace(",", "")) if match else None
+        self.request_too_large = (
+            "request too large" in message.lower()
+            or "expected output tokens exceed" in message.lower()
+        )
         super().__init__(
             f"LLM provider HTTP {status}" + (f" ({code})" if code else "") + f": {message}"
         )
@@ -64,17 +71,26 @@ class HTTPProvider:
         self.config = config
         self.client = client or httpx.Client(timeout=config.llm_timeout, follow_redirects=False)
         self.request_timeout = config.llm_timeout
+        self.is_groq = urlparse(config.llm_base_url).hostname == "api.groq.com"
+        self.output_tokens = self.output_limit("")
+
+    def output_limit(self, task: str) -> int:
+        cap = self.config.llm_max_output_tokens
+        if self.is_groq:
+            cap = min(cap, self.config.groq_max_output_tokens)
+        return min(cap, {"plan": 256, "hypotheses": 512}.get(task, cap))
 
     def complete(self, system: str, payload: str, schema: dict[str, Any]) -> Reply:
         cfg = self.config
         key = cfg.llm_api_key.get_secret_value()
+        system += f"\nKeep JSON compact and below {self.output_tokens} output tokens. Plan reasons: at most 160 characters. Propose at most two hypotheses per request, with short explanations. Reproduction drivers must be minimal."
         messages = [{"role": "system", "content": system}, {"role": "user", "content": payload}]
         if cfg.llm_provider == "anthropic":
             url = cfg.llm_base_url.rstrip("/") + "/messages"
             headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
             body: dict[str, Any] = {
                 "model": cfg.model,
-                "max_tokens": 4096,
+                "max_tokens": self.output_tokens,
                 "system": system,
                 "messages": messages[1:],
             }
@@ -86,7 +102,7 @@ class HTTPProvider:
                 "messages": messages,
                 "stream": False,
                 "format": schema,
-                "options": {"num_predict": 4096, "temperature": 0},
+                "options": {"num_predict": self.output_tokens, "temperature": 0},
             }
         else:
             url = cfg.llm_base_url.rstrip("/") + "/chat/completions"
@@ -94,10 +110,14 @@ class HTTPProvider:
             body = {
                 "model": cfg.model,
                 "messages": messages,
-                "max_tokens": 4096,
+                "max_tokens": self.output_tokens,
                 "temperature": 0,
                 "response_format": {"type": "json_object"},
             }
+        if self.is_groq:
+            body["max_completion_tokens"] = body.pop("max_tokens")
+            if cfg.model == "qwen/qwen3.8-27b":
+                body["reasoning_effort"] = "none"
         try:
             response = self.client.post(
                 url, headers=headers, json=body, timeout=self.request_timeout
@@ -172,6 +192,8 @@ class StructuredLLM:
 
     def ask(self, task: str, data: dict[str, Any], output: type[T]) -> T:
         error = ""
+        if isinstance(self.provider, HTTPProvider):
+            self.provider.output_tokens = self.provider.output_limit(task)
         for attempt in range(3):
             if self.deadline is not None:
                 remaining = self.deadline - time.monotonic()
@@ -188,10 +210,17 @@ class StructuredLLM:
                 }
             )
             estimate = math.ceil(len((SYSTEM + payload).encode()) / 3)
-            if self.tokens + estimate + 4096 > self.max_tokens:
+            completion_reserve = (
+                self.provider.output_tokens if isinstance(self.provider, HTTPProvider) else 4096
+            )
+            if self.tokens + estimate + completion_reserve > self.max_tokens:
                 raise LLMError("Token budget exhausted before provider call")
             self.calls += 1
-            event: dict[str, Any] = {"task": task, "attempt": attempt + 1}
+            event: dict[str, Any] = {
+                "task": task,
+                "attempt": attempt + 1,
+                "max_output_tokens": completion_reserve,
+            }
             self.events.append(event)
             started = time.monotonic()
             try:
@@ -204,6 +233,19 @@ class StructuredLLM:
                     raise LLMError("LLM timed out") from exc
                 except ProviderError as exc:
                     event.update(error=str(exc), status=exc.status, code=exc.code)
+                    if (
+                        exc.status == 429
+                        and exc.request_too_large
+                        and exc.output_quota_limit
+                        and isinstance(self.provider, HTTPProvider)
+                        and attempt < 2
+                    ):
+                        reduced = min(self.provider.output_tokens // 2, exc.output_quota_limit // 2)
+                        if reduced >= 64 and reduced < self.provider.output_tokens:
+                            self.provider.output_tokens = reduced
+                            event["reduced_output_tokens"] = reduced
+                            error = f"Provider output quota is small. Return minimal valid JSON under {reduced} tokens."
+                            continue
                     if exc.status == 429 and attempt < 2:
                         delay = max(1.0, exc.retry_after or 2 ** (attempt + 1)) + 0.5
                         remaining = self.deadline - time.monotonic() if self.deadline else 120.0

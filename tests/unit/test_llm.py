@@ -131,3 +131,60 @@ def test_provider_json_rejection_gets_bounded_format_repair() -> None:
     fake = FakeLLM([ProviderError(400, "json_validate_failed", "Bad JSON"), Hypotheses()])
     assert StructuredLLM(fake).ask("hypotheses", {}, Hypotheses).items == []
     assert fake.requests[1]["payload"]["validation_error"]
+
+
+@pytest.mark.parametrize("task,expected", [("plan", 256), ("hypotheses", 512), ("reproduce", 768)])
+def test_groq_uses_task_sized_output_caps(task: str, expected: int) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["max_completion_tokens"] == expected
+        assert "max_tokens" not in body
+        assert body["reasoning_effort"] == "none"
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"items":[]}'}}],
+                "usage": {"total_tokens": 12},
+            },
+        )
+
+    cfg = Settings(
+        _env_file=None,
+        llm_provider="openai",
+        llm_base_url="https://api.groq.com/openai/v1",
+        model="qwen/qwen3.8-27b",
+    )
+    llm = StructuredLLM(HTTPProvider(cfg, httpx.Client(transport=httpx.MockTransport(handler))))
+    llm.ask(task, {}, Hypotheses)
+    assert llm.events[0]["max_output_tokens"] == expected
+
+
+def test_oversized_output_quota_reduces_request_instead_of_waiting(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "atlas.llm.client.time.sleep",
+        lambda seconds: pytest.fail("An oversized request must shrink, not wait"),
+    )
+    limits = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        limits.append(body["max_completion_tokens"])
+        if len(limits) == 1:
+            return httpx.Response(
+                429,
+                json={
+                    "error": {
+                        "code": "rate_limit_exceeded",
+                        "message": "Request too large on output tokens per minute (OTPM): Limit 1000, Requested 1237. The expected output tokens exceed the enforced limit.",
+                    }
+                },
+            )
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"items":[]}'}}]})
+
+    cfg = Settings(
+        _env_file=None, llm_provider="openai", llm_base_url="https://api.groq.com/openai/v1"
+    )
+    llm = StructuredLLM(HTTPProvider(cfg, httpx.Client(transport=httpx.MockTransport(handler))))
+    assert llm.ask("hypotheses", {}, Hypotheses).items == []
+    assert limits == [512, 256]
+    assert llm.events[0]["reduced_output_tokens"] == 256

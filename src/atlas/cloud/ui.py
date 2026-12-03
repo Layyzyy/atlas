@@ -100,7 +100,10 @@ def _job_status(config: Settings) -> None:
                 "Job": row["id"],
                 "Target": str(row.get("display_title", "")).split(" | ", 1)[-1],
                 "Status": row["status"],
-                "Result": row.get("conclusion") or "",
+                "Job result": row.get("conclusion") or "",
+                "Review state": st.session_state.get("atlas_job_review_states", {}).get(
+                    str(row["id"]), "Load evidence to inspect"
+                ),
                 "Started": row.get("created_at", ""),
             }
             for row in jobs
@@ -120,13 +123,16 @@ def _job_status(config: Settings) -> None:
     else:
         if job.get("conclusion") != "success":
             st.warning(
-                "The runner did not finish successfully. Inspect logs; available partial evidence can still be loaded."
+                "The job did not complete successfully. Load any available evidence to inspect a review failure, or check the runner logs for infrastructure errors."
             )
         if st.button("Load review evidence", key="load_cloud_evidence"):
             try:
                 with st.spinner("Downloading evidence"):
                     report, files = _client().artifact(int(job["id"]))
                     save_artifact(config.runs_dir, report, files)
+                states = dict(st.session_state.get("atlas_job_review_states", {}))
+                states[str(job["id"])] = report.state.value
+                st.session_state["atlas_job_review_states"] = states
                 st.session_state["atlas_selected_run_id"] = report.run_id
                 st.rerun()
             except (CloudError, ValueError) as exc:

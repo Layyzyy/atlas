@@ -163,3 +163,47 @@ def test_unexpected_artifact_redirect_is_refused() -> None:
 
     with pytest.raises(CloudError, match="unexpected artifact"):
         CloudClient(config(), httpx.Client(transport=httpx.MockTransport(handler))).artifact(1)
+
+
+def test_failed_review_retains_artifact_but_marks_worker_failed(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    from atlas.cloud import worker
+
+    report = RunReport(run_id="c" * 12, state=State.FAILED, error="Provider quota rejected request")
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    for name, data in {
+        "report.json": report.model_dump_json(),
+        "report.md": "Failed review",
+        "trace.jsonl": "",
+    }.items():
+        (evidence / name).write_text(data)
+
+    class Engine:
+        def __init__(self, settings):
+            self.started = 0
+            self.trace = SimpleNamespace(directory=evidence)
+
+        def run(self, prepare):
+            return report
+
+    monkeypatch.setattr(worker, "Orchestrator", Engine)
+    monkeypatch.setattr(
+        worker,
+        "Settings",
+        lambda **kwargs: Settings(_env_file=None, allowed_repos=["target/project"]),
+    )
+    monkeypatch.setenv("ATLAS_REQUEST_ID", "d" * 32)
+    monkeypatch.setenv("ATLAS_TARGET_REPOSITORY", "target/project")
+    monkeypatch.setenv("ATLAS_TARGET_PR", "1")
+    monkeypatch.setenv("ATLAS_REQUEST_HYPOTHESES", "1")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as caught:
+        worker.main()
+    assert caught.value.code == 1
+    saved = json.loads((tmp_path / "cloud-results/report.json").read_text())
+    assert saved["state"] == "FAILED"
+    assert (tmp_path / "cloud-results/request.json").exists()

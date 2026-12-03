@@ -138,3 +138,23 @@ out of Git and out of the web-image build context.
 - The access password and URL are in the owner's local `.env.deployment` (mode 0600,
   Git-ignored). The public repository contains neither password nor API credentials.
   The hosted code repository itself remains private.
+
+## Small output-token quotas
+
+Per-response output caps are separate from the whole-review token budget. Groq compatible
+requests now use `max_completion_tokens`, with a 256-token planning cap, 512-token hypothesis
+cap and a default 768-token cap for reproduction/fix responses. The known Qwen 3.8 model uses
+`reasoning_effort=none` for these compact structured calls. Other models do not receive an
+unsupported reasoning parameter. Caps are configurable with ATLAS_LLM_MAX_OUTPUT_TOKENS and
+ATLAS_GROQ_MAX_OUTPUT_TOKENS; the smaller applicable cap wins. Small caps can leave complex
+cases unverified, rather than allowing responses to exceed account limits.
+
+If Groq reports a request intrinsically too large for an output-per-minute quota, retries
+reduce the response cap within the existing attempt budget instead of sleeping and sending
+an identical impossible request. Ordinary per-minute rate exhaustion still uses bounded
+Retry-After waits. No cap adjustment bypasses provider limits or guarantees unlimited usage.
+
+The job table now labels GitHub's conclusion as "Job result", separately from the loaded
+"Review state". New failed/aborted reviews exit the worker nonzero after saving artifacts;
+GitHub still uploads them with `if: always()`. Older successful worker jobs may contain FAILED
+review reports and remain historical records; start a new review to use the updated worker.

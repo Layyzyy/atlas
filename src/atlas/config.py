@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     max_tokens: int = Field(default=60000, ge=1)
     max_seconds: float = Field(default=300, gt=0)
     tool_timeout: float = Field(default=25, gt=0, le=120)
+    llm_max_output_tokens: int = Field(default=4096, ge=64, le=16384)
+    groq_max_output_tokens: int = Field(default=768, ge=64, le=16384)
     llm_timeout: float = Field(default=45, gt=0, le=120)
     max_diff_chars: int = Field(default=60000, ge=100)
     max_file_bytes: int = Field(default=200000, ge=100)

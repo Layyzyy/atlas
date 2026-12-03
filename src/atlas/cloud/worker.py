@@ -40,7 +40,9 @@ def main() -> None:
         )
     )
     print(f"Review {report.run_id}: {report.state}; evidence saved for artifact upload")
-    # A partial/failed review is still a completed job with a report. UI displays its actual state.
+    if report.state != "DONE":
+        # Artifact upload uses if: always(), so failed reviews retain their evidence.
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

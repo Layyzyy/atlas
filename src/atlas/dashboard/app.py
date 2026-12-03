@@ -56,6 +56,7 @@ def main() -> None:
         if config.cloud_enabled
         else "Local artifacts only. The dashboard does not post reviews or execute code."
     )
+    st.subheader(f"Review result: {report.state}")
     if report.context:
         st.caption("Languages: " + ", ".join(sorted(report.context.languages)))
         for warning in report.context.coverage_warnings:

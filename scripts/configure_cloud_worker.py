@@ -26,6 +26,8 @@ def main() -> None:
         "ATLAS_LLM_PROVIDER": config.llm_provider,
         "ATLAS_LLM_BASE_URL": config.llm_base_url,
         "ATLAS_MODEL": config.model,
+        "ATLAS_LLM_MAX_OUTPUT_TOKENS": str(config.llm_max_output_tokens),
+        "ATLAS_GROQ_MAX_OUTPUT_TOKENS": str(config.groq_max_output_tokens),
     }
     for kind, items in [("secret", values), ("variable", variables)]:
         for name, value in items.items():
