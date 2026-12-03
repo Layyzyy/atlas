@@ -101,3 +101,40 @@ between separate runs; the report records the actual immutable base/head SHAs.
 CI checks Python 3.11-3.13, with mypy targeting the installed interpreter's dependency
 stubs. Readable staging copies preserve non-root Docker access on Linux even when source
 directories have mode 0700; original host permissions are not modified.
+
+## Current deployment and verified checks
+
+The web service is https://atlas-njfk.onrender.com (free Render plan, Singapore).
+It uses password authentication, not public access to repository evidence. The access
+password is stored only in the owner's ignored `.env.deployment` file; it is never
+printed or committed. The controller token is stored in the runtime secret file.
+No LLM/provider key is stored on the web service.
+
+The actual created service has automatic deployment disabled. This prevents an unchecked
+commit from replacing a working deployment; use `render deploys create SERVICE_ID --commit
+VERIFIED_SHA` after CI passes. `render.yaml` is an alternative blueprint that supports
+CI-gated automatic deployments if applied later. The deploy helper reuses its saved
+service ID to avoid duplicate resources. No paid plan was enabled.
+
+Local web-image health and UI render checks passed. The deployed HTTPS health endpoint
+returned 200. CI passed Python 3.11, 3.12 and 3.13, plus Linux live Docker integration
+tests, on the cloud-feature commit. A real cloud review is validated separately before
+the deployment handoff. The source snapshot keeps credentials and local run artifacts
+out of Git and out of the web-image build context.
+
+### End-to-end production validation
+
+- Render deployment `dep-dc8b2vvb9u1s7385h6hg` reached `live` on cloud-feature commit
+  `3f585da`; the sign-in page rendered in the hosted browser and HTTPS health returned 200.
+- Controller-token workflow dispatch created GitHub Actions job/run `47000088724` for
+  the currently allowlisted `Layyzyy/Retro` PR #2 (one ranked risk for this smoke check).
+- The runner completed successfully, and the review report `a104b3922a91` finished DONE:
+  two sandbox tool calls, 5,559 returned model tokens, 4.60 seconds of review processing.
+  Runner provisioning/image build is additional time. No finding was established in this
+  bounded check; this is a deployment/integration validation, not an accuracy benchmark.
+- The private artifact downloaded through the scoped controller token, passed validation,
+  and loaded into the authenticated UI. Its displayed metrics matched the actual report.
+  Local Streamlit AppTest validated both the login gate and real result loading.
+- The access password and URL are in the owner's local `.env.deployment` (mode 0600,
+  Git-ignored). The public repository contains neither password nor API credentials.
+  The hosted code repository itself remains private.
