@@ -38,6 +38,8 @@ def test_login_is_fail_closed_and_rate_limited() -> None:
 
 def test_dispatch_is_allowlisted_fixed_and_bounded(monkeypatch) -> None:
     monkeypatch.setattr("atlas.cloud.client._LAST_SUBMIT", 0)
+    # A newly booted worker must accept its first request before 60 seconds uptime.
+    monkeypatch.setattr("atlas.cloud.client.time.monotonic", lambda: 10.0)
     requests = []
 
     def handler(request: httpx.Request) -> httpx.Response:

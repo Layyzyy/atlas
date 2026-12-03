@@ -82,7 +82,9 @@ class FixtureProvider:
                         }
                     )
                 )
-        raise LLMError("Fixture provider only supports authored contracts for benchmark/sample_repo")
+        raise LLMError(
+            "Fixture provider only supports authored contracts for benchmark/sample_repo"
+        )
 
     @staticmethod
     def diff_line(diff: str, needle: str, path: str) -> int:

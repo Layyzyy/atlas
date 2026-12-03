@@ -91,7 +91,7 @@ class CloudClient:
             raise ValueError("Browser reviews allow 1-10 risk items per job")
         with _LOCK:
             # One deployed web instance; avoid repeated submits before Actions indexing catches up.
-            if time.monotonic() - _LAST_SUBMIT < 60:
+            if _LAST_SUBMIT > 0 and time.monotonic() - _LAST_SUBMIT < 60:
                 raise CloudError(
                     "A request was just submitted. Refresh its status before starting another."
                 )
