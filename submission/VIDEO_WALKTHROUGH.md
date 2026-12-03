@@ -1,6 +1,6 @@
-# Demo video: recording sequence
+# Walkthrough video: recording sequence
 
-Record one end-to-end screen demonstration and save the actual video as `Demo_Video.mp4`.
+Record one end-to-end screen walkthrough and save the actual video as `Walkthrough_Video.mp4`.
 The ZIP builder copies a supplied recording; it does not create or substitute a fake video.
 Suggested duration: 10-12 minutes. Use the Terminal and dashboard; do not show `.env`, keys,
 account tokens, private repository data or provider error messages containing account IDs.
@@ -33,12 +33,12 @@ Cached build steps are normal. Speed up initial package downloads in the recordi
 
 ## 3. Create the input and inspect the bug (1 minute)
 
-Choose a fresh output directory. The script refuses to overwrite an existing demo.
+Choose a fresh output directory. The script refuses to overwrite an existing fixture.
 
 ```bash
-python benchmark/prepare_demo.py --output runs/university-demo
-git -C runs/university-demo log --oneline -2
-git -C runs/university-demo diff atlas-base HEAD -- ledger.py
+python benchmark/prepare_sample.py --output runs/university-fixture
+git -C runs/university-fixture log --oneline -2
+git -C runs/university-fixture diff atlas-base HEAD -- ledger.py
 ```
 
 Explain: changing `range(stop + 1)` to `range(stop)` breaks the inclusive endpoint contract.
@@ -47,7 +47,7 @@ For input zero, the expected list is `[0]`, but the changed code returns `[]`.
 ## 4. Reproducible end-to-end verification (1-2 minutes)
 
 ```bash
-ATLAS_LLM_PROVIDER=demo atlas review-local runs/university-demo --base atlas-base --head HEAD
+ATLAS_LLM_PROVIDER=fixture atlas review-local runs/university-fixture --base atlas-base --head HEAD
 ```
 
 Explicitly label this as the deterministic, authored fixture provider, not a real-model
@@ -64,8 +64,8 @@ results, not model text, assign VERIFIED. Show source/diff context and JSONL dec
 ## 5. Propose a fix (1 minute)
 
 ```bash
-ATLAS_LLM_PROVIDER=demo atlas review-local runs/university-demo --base atlas-base --head HEAD --fix
-git -C runs/university-demo status --short
+ATLAS_LLM_PROVIDER=fixture atlas review-local runs/university-fixture --base atlas-base --head HEAD --fix
+git -C runs/university-fixture status --short
 ```
 
 Show the tested patch and explain that the reviewed working tree is unchanged. No push,
@@ -89,7 +89,7 @@ recorded run. Show Findings & evidence, Agent timeline, Context map and Benchmar
 Keep credentials off screen. This uses the Groq settings already configured in `.env`:
 
 ```bash
-atlas review-local runs/university-demo --base atlas-base --head HEAD --max-hypotheses 1
+atlas review-local runs/university-fixture --base atlas-base --head HEAD --max-hypotheses 1
 ```
 
 Real-model findings are not guaranteed. Show the actual outcome, including UNVERIFIED or
@@ -106,7 +106,7 @@ ATLAS_TEST_DOCKER=1 pytest -q
 ```
 
 Show `docs/evaluation.md` and `docs/evaluation.csv`. State that the 20-case benchmark uses
-16 seeded defects and four clean controls, and authored demo recipes know the corpus.
+16 seeded defects and four clean controls, and authored fixture recipes know the corpus.
 These numbers measure the pipeline, not real-model quality or superiority to baseline.
 Do not rerun the benchmark just for a screenshot: it overwrites existing result files.
 

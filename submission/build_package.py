@@ -69,7 +69,7 @@ def build(args: argparse.Namespace) -> Path:
         missing.append("Team confirmation that proposed contributions match actual work")
     video = args.video.resolve(strict=True) if args.video else None
     if video is None:
-        missing.append("Actual end-to-end demo video")
+        missing.append("Actual end-to-end walkthrough video")
     elif not video.is_file() or video.suffix.lower() not in {".mp4", ".mov", ".mkv", ".webm"}:
         raise ValueError("Video must be an existing MP4, MOV, MKV or WebM file")
     if args.require_complete and missing:
@@ -216,11 +216,11 @@ def build(args: argparse.Namespace) -> Path:
         (exports / "README.md").write_text(
             "Native ATLAS exports, not n8n. State transitions/tool registries/schema are exported from current source constants. No n8n workflow was used. Rebuild the trusted Docker image from source/Dockerfile.sandbox; dependencies are pinned by source/uv.lock and the Docker build definition.\n"
         )
-        videos = stage / "demo_video"
+        videos = stage / "walkthrough_video"
         videos.mkdir()
         shutil.copyfile(ROOT / "submission/VIDEO_WALKTHROUGH.md", videos / "RECORDING_STEPS.md")
         if video:
-            shutil.copyfile(video, videos / ("Demo_Video" + video.suffix.lower()))
+            shutil.copyfile(video, videos / ("Walkthrough_Video" + video.suffix.lower()))
         else:
             (videos / "VIDEO_NOT_ADDED.txt").write_text(
                 "The actual end-to-end recording is required before submission. Follow RECORDING_STEPS.md and rebuild with --video /absolute/path/to/recording.mp4.\n"
@@ -231,13 +231,13 @@ def build(args: argparse.Namespace) -> Path:
             + " - ATLAS submission\n\n"
             + ("READY FOR TEAM FINAL REVIEW\n" if not missing else "DRAFT - NOT READY TO SUBMIT\n")
             + "\nDeadline supplied: Thursday, December 3, 2026; submission time not specified.\n\n"
-            + "Contents: Project_Report.pdf (3 pages), editable report text, source/ (code, configuration templates, CI, Dockerfile, tests, measured evaluation and documentation), workflow_exports/, demo_video/.\n\n"
+            + "Contents: Project_Report.pdf (3 pages), editable report text, source/ (code, configuration templates, CI, Dockerfile, tests, measured evaluation and documentation), workflow_exports/, walkthrough_video/.\n\n"
             + (
                 "Missing items:\n" + "".join("- " + item + "\n" for item in missing)
                 if missing
                 else ""
             )
-            + "\nNo credentials, .git history, virtual environment, caches, Docker image binary or private runs are included. Install from source/README.md; build Docker before running a review. The demo benchmark is not a real-model quality evaluation.\n"
+            + "\nNo credentials, .git history, virtual environment, caches, Docker image binary or private runs are included. Install from source/README.md; build Docker before running a review. The fixture benchmark is not a real-model quality evaluation.\n"
         )
         files = []
         for file in sorted(stage.rglob("*")):

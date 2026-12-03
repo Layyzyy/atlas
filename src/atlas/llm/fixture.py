@@ -7,7 +7,7 @@ from atlas.llm.client import LLMError, Reply
 from atlas.llm.contracts import RECIPES
 
 
-class DemoProvider:
+class FixtureProvider:
     def complete(self, system: str, payload: str, schema: dict[str, Any]) -> Reply:
         request = json.loads(payload)
         task, data = request["task"], request["untrusted_data"]
@@ -82,7 +82,7 @@ class DemoProvider:
                         }
                     )
                 )
-        raise LLMError("Demo provider only supports curated selecteds for benchmark/sample_repo")
+        raise LLMError("Fixture provider only supports authored contracts for benchmark/sample_repo")
 
     @staticmethod
     def diff_line(diff: str, needle: str, path: str) -> int:

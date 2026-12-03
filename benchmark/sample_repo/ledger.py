@@ -1,4 +1,4 @@
-"""Small contracts used by the ATLAS demonstration and regression corpus."""
+"""Small contracts used by the ATLAS walkthrough and regression corpus."""
 
 import os
 import sqlite3

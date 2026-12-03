@@ -296,10 +296,10 @@ class StructuredLLM:
 
 
 def create_llm(config: Settings) -> StructuredLLM:
-    if config.llm_provider == "demo":
-        from atlas.llm.demo import DemoProvider
+    if config.llm_provider == "fixture":
+        from atlas.llm.fixture import FixtureProvider
 
-        provider: Provider = DemoProvider()
+        provider: Provider = FixtureProvider()
     elif config.llm_provider in {"openai", "anthropic", "ollama"}:
         if config.llm_provider != "ollama" and not config.llm_api_key.get_secret_value():
             raise LLMError(f"ATLAS_LLM_API_KEY is required for {config.llm_provider}")

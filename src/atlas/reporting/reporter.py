@@ -41,9 +41,9 @@ def markdown_report(report: RunReport) -> str:
         f"State: {report.state} · provider: {report.provider}",
         f"{len(verified)} VERIFIED · {len(low)} low-confidence · {report.tool_calls} tool calls · {report.tokens} tokens · {report.duration:.2f}s",
     ]
-    if report.provider == "demo":
+    if report.provider == "fixture":
         rows.append(
-            "DEMO: deterministic fixture provider; no real model was used. Token counts are estimates."
+            "FIXTURE: deterministic fixture provider; no real model was used. Token counts are estimates."
         )
     if report.context:
         rows.append(
@@ -118,7 +118,7 @@ def print_report(report: RunReport, console: Console) -> None:
                 "No findings established within the reviewed context and budget; this is not a clean bill of health.",
                 markup=False,
             )
-    if report.provider == "demo":
-        console.print("DEMO provider: deterministic fixtures, no real model.", markup=False)
+    if report.provider == "fixture":
+        console.print("FIXTURE provider: deterministic fixtures, no real model.", markup=False)
     if report.error:
         console.print(Text(redact(report.error), style="red"))

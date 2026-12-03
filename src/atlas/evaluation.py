@@ -50,7 +50,7 @@ def create_case_repo(case: Case, destination: Path, project: Path = PROJECT) -> 
     from atlas.agents.context import safe_path
 
     if destination.exists() and any(destination.iterdir()):
-        raise ValueError("Demo output directory must be empty")
+        raise ValueError("Fixture output directory must be empty")
     destination.mkdir(parents=True, exist_ok=True)
     shutil.copytree(
         project / "benchmark" / "sample_repo",
@@ -193,12 +193,12 @@ def write_results(rows: list[dict[str, Any]], config: Settings, project: Path = 
             + " | ".join(fmt(scores[name]) for name in names)
             + f" | {scores['completed']}/{scores['cases']} |"
         )
-    real = config.llm_provider != "demo"
+    real = config.llm_provider != "fixture"
     statement = (
         "This run used the configured real model provider. See per-case completion/error columns before interpreting scores."
         if real
         else "**The benchmark was NOT run with a real model. No LLM key was configured for this run.**\n\n"
-        "These are measured Docker pipeline results with the deterministic `demo` fixture oracle. "
+        "These are measured Docker pipeline results with the deterministic `fixture` oracle. "
         "Its recipes were authored for this corpus and contain the known defect signatures and reproduction contracts. "
         "They test orchestration, isolation, verification and scoring, not discovery ability. "
         "Do not interpret these numbers as model quality or evidence that ATLAS outperforms a single-call LLM."
@@ -230,7 +230,7 @@ Tokens are {"provider-reported when available, otherwise UTF-8 length / 3 estima
 
 Run `atlas benchmark --baseline` after building `Dockerfile.sandbox`. To evaluate a real model, configure `ATLAS_LLM_PROVIDER`, `ATLAS_LLM_API_KEY`, `ATLAS_LLM_BASE_URL`, and `ATLAS_MODEL` first, then rerun the same command. The output is overwritten from actual observations. Keep previous CSV files separately for comparisons.
 
-The corpus is small and synthetic, with one issue per case and authored contracts. It cannot establish performance on large repositories, hidden business requirements, concurrency, dependencies missing from the sandbox, or adversarial PRs. Exact-signature demo recall is circular by construction. Real-model replication, blinded manual review and a larger held-out corpus remain future work.
+The corpus is small and synthetic, with one issue per case and authored contracts. It cannot establish performance on large repositories, hidden business requirements, concurrency, dependencies missing from the sandbox, or adversarial PRs. Exact-signature fixture recall is circular by construction. Real-model replication, blinded manual review and a larger held-out corpus remain future work.
 
 Per-case measurements: [evaluation.csv](evaluation.csv). Aggregates: [evaluation-summary.json](evaluation-summary.json). Full local traces are under `runs/` and intentionally ignored by Git.
 """

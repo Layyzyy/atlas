@@ -57,7 +57,7 @@ RECIPES = [
         "04-hardcoded-secret",
         "configured_password",
         'return os.environ.get("ATLAS_SAMPLE_PASSWORD", "")',
-        'return "demo-only-not-a-secret"',
+        'return "fixture-only-not-a-secret"',
         'assert ledger.configured_password() == ""',
         "Password configuration is replaced by a hardcoded credential",
         "security",

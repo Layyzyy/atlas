@@ -1,4 +1,4 @@
-{"run_id": "d5f3bf4a3cfe", "state": "START", "event": "start", "timestamp": "2026-12-02T19:20:19.312479+00:00", "data": {"provider": "demo", "budgets": {"hypotheses": 6, "tools": 60, "tokens": 60000, "seconds": 300.0}}}
+{"run_id": "d5f3bf4a3cfe", "state": "START", "event": "start", "timestamp": "2026-12-02T19:20:19.312479+00:00", "data": {"provider": "fixture", "budgets": {"hypotheses": 6, "tools": 60, "tokens": 60000, "seconds": 300.0}}}
 {"run_id": "d5f3bf4a3cfe", "state": "UNDERSTAND", "event": "transition", "timestamp": "2026-12-02T19:20:19.312769+00:00", "data": {}}
 {"run_id": "d5f3bf4a3cfe", "state": "UNDERSTAND", "event": "context", "timestamp": "2026-12-02T19:20:19.344285+00:00", "data": {"risks": [{"path": "ledger.py", "line": 7, "symbol": "inclusive_range", "score": 6, "callers": [], "tests": ["tests/test_contracts.py:23"], "reason": "Changed function or deleted/module-level Python code"}], "truncated": false, "base": "fd2dea248804309da59bcc003cca896d7cac0b41", "head": "8f240082ec56e0ce70fa99ca43e9452e3634553f"}}
 {"run_id": "d5f3bf4a3cfe", "state": "INVESTIGATE", "event": "transition", "timestamp": "2026-12-02T19:20:19.904632+00:00", "data": {}}

@@ -5,7 +5,7 @@ No submission time was specified. Follow the university's portal time if it prov
 
 Required final filename: `TeamName.zip`, replacing TeamName with your actual team name.
 
-- [ ] Actual end-to-end demo video, including Docker build/sandbox, review, evidence, fix,
+- [ ] Actual end-to-end walkthrough video, including Docker build/sandbox, review, evidence, fix,
       dashboard, tests and honest evaluation. See VIDEO_WALKTHROUGH.md.
 - [x] Source, tests, CLI/dashboard, configuration templates, Docker build, CI, lockfile,
       benchmark cases/results, attribution and setup documentation.
@@ -36,7 +36,7 @@ it as a complete final project while its manifest says `ready_to_submit: false`.
 3. Rebuild with the project's virtual environment:
 
 ```bash
-python submission/build_package.py --video /absolute/path/to/Demo_Video.mp4
+python submission/build_package.py --video /absolute/path/to/Walkthrough_Video.mp4
 ```
 
 If the PDF generator cannot find the bundled libraries, pass `--pdf-python` pointing to
@@ -64,5 +64,5 @@ On another machine, install the PDF-builder dependencies if needed:
 
 ```bash
 uv pip install -r submission/requirements.txt
-python submission/build_package.py --pdf-python .venv/bin/python --video /absolute/path/to/Demo_Video.mp4 --require-complete
+python submission/build_package.py --pdf-python .venv/bin/python --video /absolute/path/to/Walkthrough_Video.mp4 --require-complete
 ```

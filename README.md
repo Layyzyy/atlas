@@ -10,7 +10,7 @@ This is an Agentic AI course project. Its state machine, tool decisions, observa
 
 - Python **3.11–3.13** (3.11 recommended), Git, and a running Docker Engine or Docker Desktop.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) for the locked setup below. Alternatively, use `python -m venv .venv` and `python -m pip install -e '.[dev]'`; this alternative resolves current compatible dependencies instead of the lock.
-- Internet access for dependency installation and the initial sandbox build. Offline tests and the demo review need no model key. Reviewed code never receives network access.
+- Internet access for dependency installation and the initial sandbox build. Offline tests and the fixture review need no model key. Reviewed code never receives network access.
 - Several GB free space for the Python environment and multi-language sandbox image. Each container is limited to 1 CPU, 512 MiB RAM and 384 MiB combined tmpfs space (within the same RAM limit).
 
 ## Setup and first verified review
@@ -22,18 +22,18 @@ uv sync --frozen --extra dev --python 3.11
 source .venv/bin/activate
 cp .env.example .env
 docker build -f Dockerfile.sandbox -t atlas-sandbox:0.1 .
-python benchmark/prepare_demo.py
-atlas review-local runs/demo-repo --base atlas-base --head HEAD
+python benchmark/prepare_sample.py
+atlas review-local runs/sample-repo --base atlas-base --head HEAD
 ```
 
-`prepare_demo.py` creates two commits in an ignored, disposable sample repository. It refuses to overwrite a non-empty directory. The default case removes the inclusive endpoint from `inclusive_range`. To repeat setup, choose a new output directory, for example `--output runs/demo-second`.
+`prepare_sample.py` creates two commits in an ignored, disposable sample repository. It refuses to overwrite a non-empty directory. The default case removes the inclusive endpoint from `inclusive_range`. To repeat setup, choose a new output directory, for example `--output runs/sample-second`.
 
 Sample output (run ID, timing and token estimates vary):
 
 ```text
 ATLAS <run_id> — DONE
 VERIFIED  ledger.py:7  Inclusive range drops its endpoint
-DEMO provider: deterministic fixtures, no real model.
+FIXTURE provider: deterministic fixtures, no real model.
 Evidence: runs/<run_id>/report.md
 ```
 
@@ -48,7 +48,9 @@ def test_atlas_contract():
 
 Head returns `[]`, yielding `AssertionError`; base returns `[0]`. The evidence includes all three executions, exit codes, output, command and generated input. A [measured sample report](examples/sample-run/report.md) and its [JSONL trace](examples/sample-run/trace.jsonl) are committed for the dashboard.
 
-The default `demo` provider is a **curated fixture oracle for this sample**, not an LLM or a general-purpose reviewer. It recognizes authored defect signatures and supplies authored tests. Select a real provider to review other repositories. Demo benchmark scores are pipeline smoke measurements, never model-quality claims.
+The default `fixture` provider is a **curated fixture oracle for this sample**, not an LLM or a general-purpose reviewer. It recognizes authored defect signatures and supplies authored tests. Select a real provider to review other repositories. Fixture benchmark scores are pipeline smoke measurements, never model-quality claims.
+
+The published sample snapshot is [Layyzyy/atlas-sample](https://github.com/Layyzyy/atlas-sample), with initial commit `commit 1`. It contains the intentionally faulty endpoint implementation. To use `atlas review`, open a pull request with a meaningful change and include that repository in `ATLAS_ALLOWED_REPOS`; the initial commit alone is not a pull request.
 
 ## Language coverage
 
@@ -84,7 +86,7 @@ Copy `.env.example` to `.env`; never commit `.env`. Environment variables overri
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ATLAS_LLM_PROVIDER` | `demo` | `demo`, `openai` (also compatible endpoints), `anthropic`, `ollama` |
+| `ATLAS_LLM_PROVIDER` | `fixture` | `fixture`, `openai` (also compatible endpoints), `anthropic`, `ollama` |
 | `ATLAS_MODEL` | `gpt-4o-mini` | Provider model name; choose an available model in your account |
 | `ATLAS_LLM_API_KEY` | empty | Required for OpenAI/Anthropic; never sent into the container |
 | `ATLAS_LLM_BASE_URL` | `https://api.openai.com/v1` | API root, excluding `/chat/completions` |
@@ -151,14 +153,14 @@ Offline tests cover agents, transition guards, deduplication, budgets, retry fee
 
 The benchmark contains **16 independent seeded defects and four clean controls**. Each case has a mutation description, expected finding and actual diff. The driver creates separate repositories, runs both pipelines with the same provider/model, then writes [measured Markdown](docs/evaluation.md), [per-case CSV](docs/evaluation.csv) and [aggregate JSON](docs/evaluation-summary.json). It never posts to GitHub. Add `--limit N` for a labelled subset run; outputs are overwritten, so preserve previous CSVs if needed.
 
-**No real model was evaluated in the committed Python fixture benchmark results.** The measured demo oracle knows the corpus. Its numbers establish that the execution/scoring pipeline works, not that the agent generalizes or beats a baseline. Real-model evaluation remains an explicit next experiment requiring a configured provider. See the report for formulas, matching rules, token estimates and limitations.
+**No real model was evaluated in the committed Python fixture benchmark results.** The measured fixture oracle knows the corpus. Its numbers establish that the execution/scoring pipeline works, not that the agent generalizes or beats a baseline. Real-model evaluation remains an explicit next experiment requiring a configured provider. See the report for formulas, matching rules, token estimates and limitations.
 
 ## Project map
 
 ```text
 src/atlas/       CLI, models, config, state machine and traces
   agents/        context, investigator, verifier, fixer
-  llm/           provider adapters, FakeLLM and explicit demo recipes
+  llm/           provider adapters, FakeLLM and explicit fixture recipes
   github/        guarded REST reads and COMMENT reviews
   tools/         fixed commands and diagnostic parsers
   sandbox/       Docker execution boundary
@@ -176,7 +178,7 @@ Read [architecture](docs/architecture.md), [decisions](docs/decisions.md), [ethi
 
 - **Sandbox unavailable:** start Docker and build the exact image name above. Docker Desktop must allow access to the workspace and OS temporary directory.
 - **Repository denied:** configure the appropriate allowlist. Local checks resolve symlinks before checking roots. Defaults intentionally deny all GitHub repositories.
-- **No demo findings on a different repo:** select a real provider. The demo only recognizes the shipped sample contracts.
+- **No fixture findings on a different repo:** select a real provider. The fixture only recognizes the shipped sample contracts.
 - **Missing imports/tools:** the sandbox is fixed and offline. Prebuild a trusted custom image with the target's dependencies, then set `ATLAS_SANDBOX_IMAGE`. ATLAS never falls back to host tests or pip-installs a PR's package.
 - **Token/time budget exhausted:** increase the relevant explicit limit or review a smaller diff. Truncation and budgets can cause missed findings.
 - **GitHub 401/403/429:** check token access or wait for the displayed reset hint. No write retries occur automatically.

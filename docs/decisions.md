@@ -5,7 +5,7 @@
 - Local repositories require an explicit root allowlist; its default is the current directory.
 - GitHub repositories have an empty allowlist by default and must be configured.
 - Dry-run is the default; fixes produce a disposable artifact and never push or merge.
-- The `demo` provider will be an explicitly labelled deterministic demonstration, allowing
+- The `fixture` provider will be an explicitly labelled deterministic walkthrough, allowing
   offline setup without pretending a real model was evaluated.
 - Reviewed code, including tools which might load plugins, executes only in Docker.
 - Offline tests mock the sandbox; live Docker tests are separately opt-in and run in CI.
@@ -16,13 +16,13 @@
   fresh container. At most two generated reproducer attempts are permitted. Invalid model
   JSON has two retries (three calls). Passing-head hypotheses are rejected; unstable,
   import/collection/syntax and base-failing tests remain unverified.
-- The demo provider is an explicitly authored sample-only oracle. Its signatures and test
+- The fixture provider is an explicitly authored sample-only oracle. Its signatures and test
   recipes are public in `src/atlas/llm/contracts.py`. It is not evidence of genuine model
   reasoning. Real provider adapters enable the multi-step agent loop with tool feedback;
   real-model evaluation was not run because no model key was configured.
 - The complete corpus has 20 cases: 16 seeded issues and four clean controls. Baseline
   requests are exactly one call, without retries or verification. Expected labels are used
-  only by the evaluator; the demo's authored recipes intentionally overlap the corpus and
+  only by the evaluator; the fixture's authored recipes intentionally overlap the corpus and
   are disclosed as circular smoke testing. Removed-function scoring accepts the immediately
   preceding unified-diff deletion boundary as a location, since no head function exists.
 - Default budgets are six hypotheses, 60 sandbox executions, 60,000 aggregate tokens and
@@ -84,7 +84,7 @@
   allowlists are modified, and no remote writes or PR comments are performed by the upgrade.
 - Existing evaluation/sample-run files modified before this task are preserved and not
   included in the extension commit. Multi-language integration tests are separate from
-  the existing Python-only demo benchmark. See multi_language.md for precise limitations.
+  the existing Python-only fixture benchmark. See multi_language.md for precise limitations.
 
 ## Provider rate-limit recovery
 

@@ -1,10 +1,10 @@
 # ATLAS run d5f3bf4a3cfe
 
-State: DONE · provider: demo
+State: DONE · provider: fixture
 
 1 VERIFIED · 0 low-confidence · 7 tool calls · 10097 tokens · 3.11s
 
-DEMO: deterministic fixture provider; no real model was used. Token counts are estimates.
+FIXTURE: deterministic fixture provider; no real model was used. Token counts are estimates.
 
 ## ledger.py:7
 

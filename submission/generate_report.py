@@ -207,7 +207,7 @@ def generate(data: dict, output: Path) -> None:
     para("Evaluation and test-set coverage", "SubA")
     head("4. Measured benchmark results")
     para(
-        "The current saved benchmark comprises 20 independent two-commit Python cases per pipeline: 16 seeded defects and four clean controls. ATLAS and a diff-only, exactly-one-call baseline use the same deterministic demo provider. Values below are read from docs/evaluation-summary.json and checked against the 40 per-case CSV rows."
+        "The current saved benchmark comprises 20 independent two-commit Python cases per pipeline: 16 seeded defects and four clean controls. ATLAS and a diff-only, exactly-one-call baseline use the same deterministic fixture provider. Values below are read from docs/evaluation-summary.json and checked against the 40 per-case CSV rows."
     )
     scores = data["metrics"]
     rows = [["Metric", "ATLAS", "Single-call baseline"]]
@@ -233,7 +233,7 @@ def generate(data: dict, output: Path) -> None:
     )
     table(rows, [240, 130, 135])
     para(
-        "Interpretation: the authored demo recipes know the defect signatures and reproduction contracts. These results test pipeline execution and scoring, not real-model discovery quality. Equal precision/recall does not demonstrate superiority over the baseline. Baseline verification rate is zero because it runs no verification. Tokens here are length-based estimates, not billed usage.",
+        "Interpretation: the authored fixture recipes know the defect signatures and reproduction contracts. These results test pipeline execution and scoring, not real-model discovery quality. Equal precision/recall does not fixturenstrate superiority over the baseline. Baseline verification rate is zero because it runs no verification. Tokens here are length-based estimates, not billed usage.",
         "SmallA",
     )
     head("5. Evaluation metrics and protocol")

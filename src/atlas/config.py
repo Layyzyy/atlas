@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         env_prefix="ATLAS_", env_file=os.getenv("ATLAS_CONFIG_FILE", ".env"), extra="ignore"
     )
 
-    llm_provider: str = "demo"
+    llm_provider: str = "fixture"
     model: str = "gpt-4o-mini"
     llm_api_key: SecretStr = SecretStr("")
     llm_base_url: str = "https://api.openai.com/v1"
