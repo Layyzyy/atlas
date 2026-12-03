@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: atlas
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /_stcore/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ATLAS_CONFIG_FILE
+        value: /etc/secrets/atlas.env
+      - key: ATLAS_CLOUD_ENABLED
+        value: 'true'
+      - key: ATLAS_RUNS_DIR
+        value: /tmp/atlas-runs

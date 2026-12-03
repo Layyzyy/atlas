@@ -1,5 +1,6 @@
 """Explicit permissions and bounded defaults."""
 
+import os
 from pathlib import Path
 
 from pydantic import Field, SecretStr
@@ -7,7 +8,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="ATLAS_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="ATLAS_", env_file=os.getenv("ATLAS_CONFIG_FILE", ".env"), extra="ignore"
+    )
 
     llm_provider: str = "demo"
     model: str = "gpt-4o-mini"
@@ -16,6 +19,10 @@ class Settings(BaseSettings):
     github_token: SecretStr = SecretStr("")
     allowed_repos: list[str] = Field(default_factory=list)
     allowed_local_roots: list[Path] = Field(default_factory=lambda: [Path.cwd()])
+    cloud_enabled: bool = False
+    cloud_repository: str = ""
+    cloud_control_token: SecretStr = SecretStr("")
+    cloud_password_hash: SecretStr = SecretStr("")
     sandbox_image: str = "atlas-sandbox:0.1"
     runs_dir: Path = Path("runs")
     max_hypotheses: int = Field(default=6, ge=1, le=30)

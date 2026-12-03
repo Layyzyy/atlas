@@ -1,0 +1,67 @@
+name: Cloud review
+run-name: "ATLAS review ${{ inputs.request_id }} | ${{ inputs.repository }} #${{ inputs.pr_number }}"
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        required: true
+        type: string
+      repository:
+        required: true
+        type: string
+      pr_number:
+        required: true
+        type: string
+      max_hypotheses:
+        default: '6'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: atlas-cloud-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.17'
+      - run: uv sync --frozen --extra dev
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.sandbox
+          load: true
+          tags: atlas-sandbox:0.1
+          cache-from: type=gha,scope=atlas-sandbox
+          cache-to: type=gha,mode=max,scope=atlas-sandbox
+      - name: Review allowlisted PR with isolated execution
+        run: uv run --no-sync python -m atlas.cloud.worker
+        env:
+          ATLAS_REQUEST_ID: ${{ inputs.request_id }}
+          ATLAS_TARGET_REPOSITORY: ${{ inputs.repository }}
+          ATLAS_TARGET_PR: ${{ inputs.pr_number }}
+          ATLAS_REQUEST_HYPOTHESES: ${{ inputs.max_hypotheses }}
+          ATLAS_ALLOWED_REPOS: ${{ secrets.ATLAS_ALLOWED_REPOS }}
+          ATLAS_GITHUB_TOKEN: ${{ secrets.ATLAS_REVIEW_GITHUB_TOKEN }}
+          ATLAS_LLM_API_KEY: ${{ secrets.ATLAS_LLM_API_KEY }}
+          ATLAS_LLM_PROVIDER: ${{ vars.ATLAS_LLM_PROVIDER || 'openai' }}
+          ATLAS_LLM_BASE_URL: ${{ vars.ATLAS_LLM_BASE_URL || 'https://api.groq.com/openai/v1' }}
+          ATLAS_MODEL: ${{ vars.ATLAS_MODEL || 'qwen/qwen3.8-27b' }}
+          ATLAS_MAX_SECONDS: '900'
+          ATLAS_MAX_TOKENS: '120000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-review-${{ inputs.request_id }}
+          path: cloud-results/
+          retention-days: 14
+          if-no-files-found: warn

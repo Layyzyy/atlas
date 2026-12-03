@@ -28,21 +28,34 @@ def main() -> None:
     )
     project = Path(__file__).resolve().parents[3]
     config = Settings()
+    if config.cloud_enabled:
+        from atlas.cloud.ui import render_cloud, require_login
+
+        require_login(config)
+        render_cloud(config)
     runs = load_reports([config.runs_dir, project / "examples"])
     st.sidebar.title("ATLAS")
-    st.sidebar.caption("Verification-first Python code review")
+    st.sidebar.caption("Verification-first multi-language code review")
     if not runs:
         st.info("No runs yet. Run atlas review-local on the sample repository to record evidence.")
         return
     labels = [f"{report.run_id} · {report.state} · {report.provider}" for _, report in runs]
-    default_index = next((i for i, (path, _) in enumerate(runs) if path.name == "sample-run"), 0)
+    desired = st.session_state.get("atlas_selected_run_id")
+    default_index = next(
+        (i for i, (_, report) in enumerate(runs) if report.run_id == desired),
+        next((i for i, (path, _) in enumerate(runs) if path.name == "sample-run"), 0),
+    )
     index = st.sidebar.selectbox(
         "Review run", range(len(runs)), index=default_index, format_func=lambda i: labels[i]
     )
     directory, report = runs[index]
     st.sidebar.code(report.run_id)
     st.sidebar.write(f"State: {report.state}")
-    st.sidebar.caption("Local artifacts only. The dashboard does not post reviews or execute code.")
+    st.sidebar.caption(
+        "Private cloud evidence; reviews execute in isolated runners. No comments are posted."
+        if config.cloud_enabled
+        else "Local artifacts only. The dashboard does not post reviews or execute code."
+    )
     if report.context:
         st.caption("Languages: " + ", ".join(sorted(report.context.languages)))
         for warning in report.context.coverage_warnings:
@@ -68,7 +81,14 @@ def main() -> None:
     )
     with evidence:
         if not report.findings:
-            st.success("No reproducible regressions were found within this run's budget.")
+            if report.state in {"FAILED", "ABORTED"}:
+                st.warning(
+                    "Review did not complete. No conclusion about code correctness is available."
+                )
+            else:
+                st.info(
+                    "No verified findings were established within this review. Check coverage and limits before drawing conclusions."
+                )
         for item in report.findings:
             hyp, result = item.hypothesis, item.verification
             with st.expander(

@@ -25,12 +25,14 @@ s.settimeout(0.3)
 assert s.connect_ex(('1.1.1.1', 443)) != 0
 print('isolation verified')
 """
+    tmp_path.chmod(0o700)
     sandbox = DockerSandbox()
     sandbox.preflight()
     result = sandbox.execute(tmp_path, ["python", "-c", code])
     assert result.exit_code == 0, result.stderr
     assert "isolation verified" in result.stdout
     assert not (tmp_path / "forbidden").exists()
+    assert tmp_path.stat().st_mode & 0o777 == 0o700
 
 
 def test_timeout_kills_container(tmp_path: Path) -> None:

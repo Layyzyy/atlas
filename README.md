@@ -214,3 +214,15 @@ ATLAS_MAX_SECONDS=600 atlas review owner/repo 123
 The first command reviews fewer risk items; the second permits longer bounded waits.
 Neither guarantees complete coverage or increases your Groq quota. HTTP 401/403, invalid
 models, quota exhaustion and malformed provider output now have distinct error details.
+
+## Hosted browser reviews
+
+The optional cloud mode adds authenticated review submission, durable job status and
+result loading to the dashboard. Reviews execute on GitHub Actions runners with the same
+Docker sandbox; the web service never runs PR code or mounts a Docker socket. Results are
+private artifacts retained for 14 days and can be reloaded after web-service restarts.
+See [deployment architecture, setup and recovery](docs/cloud_deployment.md).
+
+`Dockerfile` builds the web app; `Dockerfile.sandbox` builds the isolated review runtime.
+The validated `render.yaml` uses the free plan, which may sleep on inactivity. Always-on
+hosting needs an approved paid plan; no deployment can honestly guarantee zero downtime.

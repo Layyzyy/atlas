@@ -32,6 +32,9 @@ ROOT_FILES = {
     ".gitignore",
     ".dockerignore",
     "Dockerfile.sandbox",
+    "Dockerfile",
+    "Dockerfile.dockerignore",
+    "render.yaml",
 }
 
 

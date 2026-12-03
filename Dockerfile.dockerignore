@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/**
+!examples/
+!examples/sample-run/
+!examples/sample-run/**
+!docs/
+!docs/evaluation.md
